@@ -1,6 +1,6 @@
 /* FANTAA skin: loaded last, overrides colours, nav, panels and footer.
  * Layout and behaviour stay in shell.css / redesign.css. */
-:root { --accent-2: #ffad24; --fantaa-art: clamp(150px, 20vw, 270px); }
+:root { --accent-2: #ffad24; --fantaa-art: clamp(130px, 15vw, 240px); }
 
 .app-frame {
   --sk: 0deg;
@@ -53,10 +53,11 @@
 .app-frame .canvas .canvas-inner {
   margin-inline-start: calc(var(--fantaa-art) + 6px);
   margin-inline-end: 12px;
-  width: auto;
+  width: calc(100% - var(--fantaa-art) - 18px);
+  max-width: calc(100% - var(--fantaa-art) - 18px);
   box-sizing: border-box;
   min-width: 0;
-  padding-inline: var(--content-inset) 24px !important;
+  padding-inline: 22px 16px !important;
   background: rgba(9, 16, 40, 0.88);
   border: 1px solid #22305c;
   border-radius: 16px;
@@ -142,7 +143,7 @@
 @media (max-width: 900px) {
   .app-frame::before, .app-frame::after { display: none; }
   .app-frame .top, .app-frame .tabs { padding-inline-start: var(--gutter); }
-  .app-frame .canvas .canvas-inner { margin-inline-start: 0; border-radius: 0; }
+  .app-frame .canvas .canvas-inner { margin-inline-start: 0; margin-inline-end: 0; width: 100%; max-width: var(--content-max-width); border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-frame * { transition: none !important; animation: none !important; }
