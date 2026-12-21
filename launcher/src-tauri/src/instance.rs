@@ -187,6 +187,56 @@ fn register(
     })
 }
 
+/// Versions up to 1.0.11 coordinated in a folder shared with the VODKA launcher.
+#[cfg(windows)]
+fn shared_dir(own: &Path) -> PathBuf {
+    own.parent().unwrap_or(own).with_file_name(crate::own_folder::SHARED).join("instance")
+}
+
+/// An update from such a version leaves its ticket there. Wait for that
+/// launcher to exit, then start normally in our own folder.
+#[cfg(any(windows, test))]
+fn take_over(shared: &Path, ticket: &str) -> Result<bool> {
+    let path = shared.join("restart");
+    if fs::read_to_string(&path).ok().as_deref() != Some(ticket) {
+        return Ok(false);
+    }
+    let lock = lock_file(&shared.join("owner.lock"))?;
+    wait_for(&lock)?;
+    let _ = lock.unlock();
+    fs::remove_file(path)?;
+    Ok(true)
+}
+
+/// Whether a launcher that uses the shared settings folder is open and we
+/// have not copied that folder yet.
+#[cfg(windows)]
+pub fn shared_in_use(app: &AppHandle) -> bool {
+    let copied = app.path().app_config_dir().is_ok_and(|dir| dir.join("launcher-config.json").exists());
+    !copied
+        && File::options().read(true).write(true)
+            .open(shared_dir(&app.state::<Owner>().dir).join("owner.lock"))
+            .is_ok_and(|lock| matches!(lock.try_lock(), Err(TryLockError::WouldBlock)))
+}
+
+#[cfg(test)]
+#[test]
+fn an_update_from_a_shared_folder_waits_for_the_old_launcher_and_uses_its_ticket_once() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    assert!(!take_over(dir, "1-2").unwrap());
+    fs::write(dir.join("restart"), "1-2").unwrap();
+    assert!(!take_over(dir, "3-4").unwrap());
+    let old = lock_file(&dir.join("owner.lock")).unwrap();
+    old.try_lock().unwrap();
+    let (at, path) = (Instant::now(), dir.to_owned());
+    let next = std::thread::spawn(move || take_over(&path, "1-2").unwrap());
+    std::thread::sleep(Duration::from_millis(200));
+    old.unlock().unwrap();
+    assert!(next.join().unwrap() && at.elapsed() >= Duration::from_millis(200));
+    assert!(!take_over(dir, "1-2").unwrap());
+}
+
 pub fn enter(app: &AppHandle) -> Result<()> {
     // One per-user owner even if two portable launchers point at the same
     // data. Only coordination files live here, never portable settings.
@@ -196,6 +246,11 @@ pub fn enter(app: &AppHandle) -> Result<()> {
         .as_deref()
         .and_then(|s| s.to_str())
         .and_then(|s| s.strip_prefix(RESTART));
+    #[cfg(windows)]
+    let restart = match restart {
+        Some(ticket) if take_over(&shared_dir(&dir), ticket)? => None,
+        other => other,
+    };
     let identity = forward::Identity::current(&crate::shortcut::launcher_path(app)?)?;
     let owner = register(&dir, restart, |primary| {
         // Keep the sender's payload live until the plugin finishes forwarding.

@@ -9,6 +9,8 @@ mod first_run;
 mod hardware;
 mod instance;
 mod mods;
+#[cfg(windows)]
+mod own_folder;
 mod pcsetup;
 mod platform;
 mod process;
@@ -935,8 +937,18 @@ fn finish_close(
 }
 
 fn setup_launcher(app: &AppHandle) -> Result<()> {
-    let base = platform::base_dir(&shortcut::launcher_path(app)?, || Ok(app.path().app_config_dir()?))?;
+    let launcher = shortcut::launcher_path(app)?;
+    // Copy settings only once no other launcher can be writing them.
+    #[cfg(windows)]
+    instance::enter(app)?;
+    let base = platform::base_dir(&launcher, || {
+        let own = app.path().app_config_dir()?;
+        #[cfg(windows)]
+        let own = if instance::shared_in_use(app) { own.with_file_name(own_folder::SHARED) } else { own_folder::choose(own, &launcher) };
+        Ok(own)
+    })?;
     app.manage(Launcher::new(base));
+    #[cfg(not(windows))]
     instance::enter(app)?;
     if platform::UPDATES { updater::cleanup_old_launcher(); }
     let play = std::env::args_os().nth(1).is_some_and(|arg| arg == quick_play::ARG);

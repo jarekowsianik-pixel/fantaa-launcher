@@ -121,6 +121,11 @@ fn hex(name: &str) -> bool {
     name.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// The name of a finished shader or pipeline inside its two-digit folder.
+pub(crate) fn is_entry(name: &str) -> bool {
+    matches!(name.len(), 30 | 62) && hex(name)
+}
+
 fn buckets(dir: &Path) -> Vec<PathBuf> {
     fs::read_dir(dir)
         .into_iter()
@@ -142,7 +147,7 @@ fn entries(bucket: &Path) -> impl Iterator<Item = PathBuf> {
         .flatten()
         .filter(|entry| {
             entry.file_type().is_ok_and(|kind| kind.is_file())
-                && entry.file_name().to_str().is_some_and(|name| matches!(name.len(), 30 | 62) && hex(name))
+                && entry.file_name().to_str().is_some_and(is_entry)
         })
         .map(|entry| entry.path())
 }
