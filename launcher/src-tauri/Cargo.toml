@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 aes = "0.8"
 anyhow = "1"
+base64 = "0.22"
 ctr = "0.9"
 quick-xml = "0.42"
 regex = "1"

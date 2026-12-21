@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 mod backup;
 pub(crate) mod commands;
 mod console;
+mod xbox;
 pub(crate) use backup::before_update;
 
 const IMPORT_BUSY: &str = "Stop the current operation before importing saves.";

@@ -1,5 +1,5 @@
 import {
-  backupSaves, currentSaves, discardConsoleSaves, findSaves, importSaves, listSaveBackups,
+  backupSaves, currentSaves, discardConsoleSaves, downloadXboxSaves, findSaves, importSaves, listSaveBackups,
   openSavesFolder, prepareConsoleSaves, previewSaveImport, restoreSaves, type ImportResult, type SaveBackup,
 } from '../api/saves'
 import { backendText } from '../backend-text'
@@ -146,9 +146,12 @@ function renderSaves(): string {
   }).join('')
   const busy = state.setupBusy === 'saves-preview' ? tx('Checking…')
     : state.setupBusy === 'saves-console' ? tx('Reading console saves…')
+    : state.setupBusy === 'saves-xbox' ? tx('Downloading saves from Xbox…')
     : state.setupBusy === 'saves-import' ? tx('Importing saves…')
     : state.setupBusy === 'saves-backup' ? tx('Backing up saves…')
     : state.setupBusy === 'saves-restore' ? tx('Restoring saves…') : ''
+  // The Xbox app exists only on Windows.
+  const xbox = state.boot?.platform?.updateMode !== 'manual'
   return `
     <section class="save-current" aria-labelledby="saves-heading">
       <div class="page-head">
@@ -189,12 +192,14 @@ function renderSaves(): string {
       <p>${tx('Bring your story progress from a PS5 or an Xbox Series X|S.')}</p>
       <ul>
         <li>${tx('PS5: export the save decrypted, for example with Export All Decrypted in Garlic Save Manager, and pick the zip.')}</li>
-        <li>${tx('Xbox: pick a backup zip of your Xbox cloud saves, for example one made with Save to Anything.')}</li>
+        ${xbox ? `<li>${tx('Xbox: open the Xbox app on this PC, sign in with the account you play on and press the button. A backup zip of your cloud saves works too.')}</li>` : ''}
       </ul>
       <div class="save-console-actions">
-        <button type="button" class="btn primary" id="saves-console-file" data-action="saves-console-file" ${destination}${disabled}>${icons.download}<span>${tx('Pick file')}</span></button>
+        ${xbox ? `<button type="button" class="btn primary" id="saves-console-xbox" data-action="saves-console-xbox" ${destination}${disabled}>${icons.download}<span>${tx('Download from Xbox')}</span></button>` : ''}
+        <button type="button" class="btn" id="saves-console-file" data-action="saves-console-file" ${destination}${disabled}>${icons.download}<span>${tx('Pick file')}</span></button>
         <button type="button" class="btn" id="saves-console-folder" data-action="saves-console-folder" ${destination}${disabled}>${icons.folder}<span>${tx('Pick folder')}</span></button>
       </div>
+      ${xbox ? `<p class="save-console-note">${tx('FANTAA only reads your cloud saves and never sees your password. Microsoft does not officially support this, so it can stop working, and you use it at your own risk.')}</p>` : ''}
     </section>
     </div>
     </div>`
@@ -268,8 +273,9 @@ async function importSaveSource(src: SaveSource, from?: string): Promise<ImportR
 }
 
 // The console's files are converted first. From there on it is an ordinary import.
-async function importConsoleSaves(dataDir: string, directory: boolean): Promise<void> {
-  const chosen = await open({
+async function importConsoleSaves(dataDir: string, from: 'file' | 'folder' | 'xbox'): Promise<void> {
+  const directory = from === 'folder'
+  const chosen = from === 'xbox' ? '' : await open({
     title: t('Select a console save'), directory, multiple: false,
     // Saves copied from a console have no file extension.
     ...(directory ? {} : { filters: [{ name: '*.*', extensions: ['*'] }, { name: 'ZIP', extensions: ['zip'] }] }),
@@ -277,9 +283,11 @@ async function importConsoleSaves(dataDir: string, directory: boolean): Promise<
   const active = () => dataDir === state.config.paths.dataDir && state.tab === 'Saves'
   if (typeof chosen !== 'string' || !active() || saveChangesBlocked()) return
   try {
-    const saves = await changeSaves('saves-console', () => prepareConsoleSaves(chosen))
+    const saves = await (from === 'xbox'
+      ? changeSaves('saves-xbox', downloadXboxSaves)
+      : changeSaves('saves-console', () => prepareConsoleSaves(chosen)))
     if (!active()) return
-    const result = await importSaveSource({ ...saves, newest: saves.newest ?? 0 }, chosen)
+    const result = await importSaveSource({ ...saves, newest: saves.newest ?? 0 }, from === 'xbox' ? t('Xbox account: {0}', saves.account ?? '') : chosen)
     if (!result) return
     const notes = [t('Console saves imported: {0}', slotCount(result.slots))]
     if (saves.skipped.length) notes.push(t('Damaged saves left out: {0}', saves.skipped.join(', ')))
@@ -310,8 +318,8 @@ async function runSaveAction(name: string, triggerBtn?: HTMLButtonElement): Prom
     if (backup && !entry) return
     if (name === 'saves-open') return await openSavesFolder(dataDir, backup ?? null)
     if (saveChangesBlocked()) return
-    if (name === 'saves-console-file' || name === 'saves-console-folder') {
-      await importConsoleSaves(dataDir, name === 'saves-console-folder')
+    if (name === 'saves-console-file' || name === 'saves-console-folder' || name === 'saves-console-xbox') {
+      await importConsoleSaves(dataDir, name === 'saves-console-xbox' ? 'xbox' : name === 'saves-console-folder' ? 'folder' : 'file')
     } else if (name === 'saves-import') {
       const src = state.saveSources?.find(s => s.dataDir === source)
       if (src) await importSaveSource(src)

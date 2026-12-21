@@ -36,6 +36,7 @@ function fixture() {
     previewSaveImport: (dataDir, source) => state.invoke('preview_save_import', { dataDir, source }),
     confirmSaveImport: async (preview, from) => { state.confirmed = preview; state.shownSource = from; return true },
     prepareConsoleSaves: source => state.invoke('prepare_console_saves', { source }),
+    downloadXboxSaves: () => state.invoke('download_xbox_saves'),
     discardConsoleSaves: async () => { state.discarded = (state.discarded ?? 0) + 1 },
     importSaves: (preview, label) => state.invoke('import_save_slots', { preview, label }),
     confirmSaveRestore: async () => true,
@@ -93,13 +94,33 @@ test('a console save is converted, reviewed under its own name, imported and alw
   assert.equal(s.notice.text, 'still encrypted')
   assert.equal(s.setupBusy, null)
 
+  // The Xbox cloud needs no file dialog and is reviewed under the account's name.
+  s.open = () => assert.fail('opened a dialog')
+  const cloud = await pick(undefined, 'saves-console-xbox')
+  assert.equal(cloud.request.command, 'download_xbox_saves')
+  assert.match(s.html, /Downloading saves from Xbox…/)
+  cloud.request.resolve({ label: 'Xbox', dataDir: 'temp', slots: 1, newest: 5, skipped: [], account: 'Player' })
+  await tick()
+  s.requests.at(-1).resolve(plan)
+  await tick()
+  assert.match(s.shownSource, /Xbox account/)
+  assert.equal(s.requests.at(-1).args.label, 'Xbox')
+  s.requests.at(-1).resolve({ slots: 1, files: 4, backupId: 'before', message: 'done' })
+  await cloud.done
+  assert.equal(s.discarded, 3)
+  s.boot = { platform: { updateMode: 'manual' } }
+  s.renderPane()
+  assert.doesNotMatch(s.html, /saves-console-xbox/)
+  s.boot = undefined
+  s.open = async () => s.pick
+
   // A data folder change while converting must not import into the new folder.
   const stale = await pick('late.zip')
   s.config.paths.dataDir = 'B'
   stale.request.resolve({ label: 'Xbox', dataDir: 'temp', slots: 1, newest: 1, skipped: [] })
   await stale.done
   assert.notEqual(s.requests.at(-1).command, 'import_save_slots')
-  assert.equal(s.discarded, 3)
+  assert.equal(s.discarded, 4)
 })
 
 async function browse(s, path) {

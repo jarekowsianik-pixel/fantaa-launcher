@@ -59,11 +59,16 @@ export interface ConsoleSaves {
   newest: number | null
   /** Story slots without a single undamaged copy. */
   skipped: string[]
+  /** The Gamertag, for saves from the Xbox cloud. */
+  account?: string | null
 }
 
 /** Converts a PS5 or Xbox export to a temporary data folder, kept until it is discarded. */
 export const prepareConsoleSaves = (source: string) =>
   invoke<ConsoleSaves>('prepare_console_saves', { source })
+
+/** Downloads the cloud saves of the account in the Xbox app. Only reads from the cloud. */
+export const downloadXboxSaves = () => invoke<ConsoleSaves>('download_xbox_saves')
 
 export const discardConsoleSaves = () => invoke<void>('discard_console_saves')
 

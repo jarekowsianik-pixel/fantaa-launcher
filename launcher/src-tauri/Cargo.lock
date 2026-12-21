@@ -2046,6 +2046,7 @@ version = "0.8.1"
 dependencies = [
  "aes",
  "anyhow",
+ "base64 0.22.1",
  "ctr",
  "quick-xml",
  "regex",

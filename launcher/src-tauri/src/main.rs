@@ -1062,6 +1062,7 @@ fn main() {
             save_import::commands::restore_saves,
             save_import::commands::preview_save_import,
             save_import::commands::prepare_console_saves,
+            save_import::commands::download_xbox_saves,
             save_import::commands::discard_console_saves,
             save_import::commands::import_save_slots,
             save_import::commands::open_saves_folder,

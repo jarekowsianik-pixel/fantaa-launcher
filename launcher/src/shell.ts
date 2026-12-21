@@ -944,6 +944,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'saves-browse':
     case 'saves-console-file':
     case 'saves-console-folder':
+    case 'saves-console-xbox':
     case 'saves-import':
       await runSaveAction(name, triggerBtn)
       break

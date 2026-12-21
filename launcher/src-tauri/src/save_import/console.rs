@@ -43,7 +43,7 @@ const XBOX: u32 = 2;
 // A story save is a few hundred KB, and a PS5 autosave file is 2 MB.
 const MAX_SAVE: u64 = 64 << 20;
 const MAX_ARCHIVE: u64 = 1 << 30;
-const MAX_TOTAL: u64 = 1 << 30;
+pub(super) const MAX_TOTAL: u64 = 1 << 30;
 const MAX_ENTRIES: usize = 50_000;
 
 const JSON_START: &[u8] = b"{\"CodeSaveBlocks\":[";
@@ -438,9 +438,11 @@ pub struct ConsoleSaves {
     newest: Option<u64>,
     /// Story slots without a single undamaged copy.
     skipped: Vec<String>,
+    /// The Gamertag whose cloud saves these are.
+    account: Option<String>,
 }
 
-/// Write the console's story saves to `into` as an ordinary data folder.
+/// Convert the story saves in a file or folder.
 fn unpack(source: &Path, into: &Path) -> Result<ConsoleSaves> {
     let meta = fs::metadata(source).with_context(|| format!("Opening {}", source.display()))?;
     let mut files = Files::default();
@@ -455,7 +457,11 @@ fn unpack(source: &Path, into: &Path) -> Result<ConsoleSaves> {
         ensure!(!encrypted, "This PS5 save is still encrypted. Export it decrypted and try again.");
         bail!("No PS5 or Xbox story saves in {}", source.display());
     }
+    write(slots, into)
+}
 
+/// Write the console's story saves to `into` as an ordinary data folder.
+fn write(slots: BTreeMap<String, Vec<Candidate>>, into: &Path) -> Result<ConsoleSaves> {
     let game = into.join(TITLE).join("saves").join(PROFILE).join(SERVICE);
     let (mut newest, mut platforms, mut skipped) = (None, BTreeSet::new(), Vec::new());
     let mut written = 0;
@@ -495,6 +501,7 @@ fn unpack(source: &Path, into: &Path) -> Result<ConsoleSaves> {
         slots: written,
         newest,
         skipped,
+        account: None,
     })
 }
 
@@ -504,6 +511,16 @@ static PREPARED: Mutex<Option<tempfile::TempDir>> = Mutex::new(None);
 pub(super) fn prepare(source: &Path) -> Result<ConsoleSaves> {
     let dir = tempfile::Builder::new().prefix("fantaa-console-saves-").tempdir()?;
     let saves = unpack(source, dir.path())?;
+    *PREPARED.lock().unwrap() = Some(dir);
+    Ok(saves)
+}
+
+pub(super) fn download() -> Result<ConsoleSaves> {
+    let (gamertag, files) = super::xbox::fetch()?;
+    let slots = candidates(files)?;
+    ensure!(!slots.is_empty(), super::xbox::NO_SAVES);
+    let dir = tempfile::Builder::new().prefix("fantaa-console-saves-").tempdir()?;
+    let saves = ConsoleSaves { account: Some(gamertag), ..write(slots, dir.path())? };
     *PREPARED.lock().unwrap() = Some(dir);
     Ok(saves)
 }

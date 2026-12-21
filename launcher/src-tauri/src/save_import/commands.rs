@@ -79,6 +79,12 @@ pub(crate) async fn prepare_console_saves(source: PathBuf) -> Reply<console::Con
     read(move || console::prepare(&source)).await
 }
 
+/// Read the Xbox app account's cloud saves into the same temporary folder. Nothing changes in the cloud.
+#[tauri::command]
+pub(crate) async fn download_xbox_saves() -> Reply<console::ConsoleSaves> {
+    read(console::download).await
+}
+
 #[tauri::command]
 pub(crate) async fn discard_console_saves() -> Reply<()> {
     read(|| {
