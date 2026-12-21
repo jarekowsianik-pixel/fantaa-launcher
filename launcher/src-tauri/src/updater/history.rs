@@ -123,7 +123,59 @@ pub(super) fn release(source: Source, tag: Option<&str>) -> Result<UpdateInfo> {
         }
         None => "/latest".to_owned(),
     };
-    info(source, fetch(source, &suffix)?, tag)
+    match fetch(source, &suffix).and_then(|found| info(source, found, tag)) {
+        // The API allows 60 anonymous requests an hour for each address, which
+        // other people and programs behind the same connection share.
+        Err(api) if source == Source::GitHub => from_pages(tag)
+            .map_err(|pages| anyhow!("{api:#}. Release page: {pages:#}")),
+        result => result,
+    }
+}
+
+/// The same release from GitHub's ordinary pages, which have no such limit.
+/// These carry no notes. `info` applies the same checks as to the API's answer.
+fn from_pages(tag: Option<&str>) -> Result<UpdateInfo> {
+    let client = http_client(Duration::from_secs(20))?;
+    let page = Source::GitHub.page();
+    let head = |url: String| -> Result<reqwest::blocking::Response> {
+        let response = client.head(&url).send().context("Checking the release page")?;
+        ensure!(allowed_response_url(response.url()), "Unexpected release host");
+        ensure!(response.status().is_success(), "GitHub returned HTTP {}", response.status());
+        Ok(response)
+    };
+    let tag = match tag {
+        Some(tag) => tag.to_owned(),
+        None => page_tag(head(format!("{page}/latest"))?.url()).context("GitHub did not name the latest release")?,
+    };
+    let assets = [ASSET_NAME, CHECKSUMS_NAME]
+        .into_iter()
+        .map(|name| {
+            let url = format!("{page}/download/{tag}/{name}");
+            // `content_length` describes the empty body of a HEAD response.
+            let size = head(url.clone())?
+                .headers()
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|size| size.to_str().ok()?.parse().ok())
+                .with_context(|| format!("GitHub did not give the size of {name}"))?;
+            Ok(GitHubAsset { name: name.to_owned(), size, browser_download_url: url })
+        })
+        .collect::<Result<_>>()?;
+    let release = GitHubRelease {
+        html_url: format!("{page}/tag/{tag}"),
+        name: Some(format!("FANTAA Launcher {}", tag.trim_start_matches('v'))),
+        body: None,
+        draft: false,
+        prerelease: false,
+        assets,
+        tag_name: tag.clone(),
+    };
+    info(Source::GitHub, release, Some(&tag))
+}
+
+/// `/releases/latest` redirects to the page of the latest release.
+fn page_tag(url: &Url) -> Option<String> {
+    let tag = url.as_str().strip_prefix(&format!("{}/tag/", Source::GitHub.page()))?;
+    stable(tag).map(|_| tag.to_owned())
 }
 
 pub(super) fn rollback(tag: &str) -> Result<UpdateInfo> {
@@ -156,11 +208,7 @@ fn list(source: Source) -> Result<Vec<UpdateInfo>> {
 }
 
 pub fn previous_releases() -> Result<Vec<UpdateInfo>> {
-    list(Source::GitHub).or_else(|github| {
-        list(Source::Mirror).map_err(|mirror| {
-            anyhow!("Could not list releases. GitHub: {github:#}. Mirror: {mirror:#}")
-        })
-    })
+    list(Source::GitHub).context("Could not list releases")
 }
 
 // The checksum authenticates the ZIP against the release metadata. Check the
@@ -336,6 +384,33 @@ mod tests {
             assert_eq!(result.release_name, "v0.5.0");
             assert_eq!(result.notes, "");
         }
+    }
+
+    #[test]
+    fn the_latest_page_names_a_stable_release_of_this_repository_only() {
+        let page = Source::GitHub.page();
+        let tag = |url: String| page_tag(&Url::parse(&url).unwrap());
+        assert_eq!(tag(format!("{page}/tag/v1.0.8")).as_deref(), Some("v1.0.8"));
+        for other in [
+            page.clone(),
+            format!("{page}/latest"),
+            format!("{page}/tag/v1.0.8-beta.1"),
+            format!("{page}/tag/v1.0.8/other"),
+            "https://github.com/someone/else/releases/tag/v9.0.0".into(),
+        ] {
+            assert_eq!(tag(other.clone()), None, "{other}");
+        }
+    }
+
+    #[test]
+    #[ignore = "Live read-only request to GitHub"]
+    fn release_pages_answer_without_the_api() {
+        let latest = from_pages(None).unwrap();
+        assert!(latest.asset_size.unwrap() > 1024 * 1024);
+        let tag = format!("v{}", latest.latest_version);
+        assert_eq!(from_pages(Some(&tag)).unwrap().asset_url, latest.asset_url);
+        // Also usable while the API refuses requests.
+        println!("{:?}", release(Source::GitHub, None).unwrap());
     }
 
     #[test]
