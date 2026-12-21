@@ -50,7 +50,16 @@
 .app-frame .top,
 .app-frame .tabs { padding-inline-start: calc(var(--fantaa-art) + 14px); }
 .app-frame .canvas { background: transparent; }
-.app-frame .canvas .canvas-inner { padding-inline-start: calc(var(--fantaa-art) + 18px) !important; }
+.app-frame .canvas .canvas-inner {
+  margin-inline-start: calc(var(--fantaa-art) + 6px);
+  padding-inline-start: var(--content-inset) !important;
+  background: rgba(9, 16, 40, 0.88);
+  border: 1px solid #22305c;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px -14px #000a;
+}
+.app-frame .setting-desc,
+.app-frame .page-meta { color: #c4cfec; }
 
 /* top nav: rounded, upright, orange slab */
 .app-frame .nv {
@@ -129,7 +138,7 @@
 @media (max-width: 900px) {
   .app-frame::before, .app-frame::after { display: none; }
   .app-frame .top, .app-frame .tabs { padding-inline-start: var(--gutter); }
-  .app-frame .canvas .canvas-inner { padding-inline-start: var(--content-inset) !important; }
+  .app-frame .canvas .canvas-inner { margin-inline-start: 0; border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-frame * { transition: none !important; animation: none !important; }
