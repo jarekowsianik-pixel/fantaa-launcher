@@ -1,6 +1,6 @@
 html, body {
   margin: 0;
-  background: #0a1730;
+  background: #080f25;
 }
 
 .boot-splash {
@@ -9,7 +9,7 @@ html, body {
   z-index: 9999;
   display: grid;
   place-items: center;
-  background: linear-gradient(180deg, var(--bg-elevated, #10214a), var(--bg, #0a1730) 55%);
+  background: linear-gradient(180deg, var(--bg-elevated, #10214a), var(--bg, #080f25) 55%);
   opacity: 1;
 }
 
