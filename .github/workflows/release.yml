@@ -1,0 +1,81 @@
+name: Release FANTAA (build + publish update)
+
+# Every push to main that changes the launcher, engine or scripts builds the full
+# package and publishes it as a GitHub Release. The launcher's "Check for updates"
+# reads that release and installs vodka-win64.zip after verifying SHA256SUMS.txt.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'launcher/**'
+      - 'apps/**'
+      - 'crates/**'
+      - 'shaders/**'
+      - 'scripts/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'third-party/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --global pnpm@10
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.98.1"
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            launcher/src-tauri
+
+      - name: Stamp version (1.0.<run number>)
+        run: |
+          $v = "1.0.${{ github.run_number }}"
+          "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          function Sub($path, $pattern, $repl) {
+            $t = [IO.File]::ReadAllText($path)
+            $n = [regex]::Replace($t, $pattern, $repl, 'Multiline')
+            if ($n -ceq $t) { throw "No version found in $path" }
+            [IO.File]::WriteAllText($path, $n)
+          }
+          Sub 'apps/larp/Cargo.toml' '^version = "[^"]+"' "version = `"$v`""
+          Sub 'launcher/src-tauri/Cargo.toml' '^version = "[^"]+"' "version = `"$v`""
+          Sub 'launcher/src-tauri/Cargo.lock' '(name = "larp-launcher"\r?\nversion = ")[^"]+' "`${1}$v"
+          Sub 'Cargo.lock' '(name = "larp"\r?\nversion = ")[^"]+' "`${1}$v"
+          Sub 'launcher/src-tauri/tauri.conf.json' '"version": "[^"]+"' "`"version`": `"$v`""
+          Sub 'launcher/package.json' '"version": "[^"]+"' "`"version`": `"$v`""
+          $msg = (git log -1 --pretty=%B).Trim()
+          $c = [IO.File]::ReadAllText('CHANGELOG.md')
+          [IO.File]::WriteAllText('CHANGELOG.md', $c -replace '(?s)^# Changelog\r?\n', "# Changelog`n`n## $v - FANTAA update`n`n$msg`n")
+          "RELEASE_NOTES<<EOF`n$msg`nEOF" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Build and package
+        run: .\scripts\build-release.ps1 -SkipInstaller -AllowDirty
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$env:VERSION" dist/vodka-win64.zip dist/SHA256SUMS.txt `
+            --title "FANTAA Launcher $env:VERSION" --notes "$env:RELEASE_NOTES" --target "${{ github.sha }}"
