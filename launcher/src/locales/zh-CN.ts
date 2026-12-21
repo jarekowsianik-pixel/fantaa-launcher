@@ -2043,6 +2043,5 @@ export default {
   "Choose a folder that holds only your console saves.": "请选择仅包含主机存档的文件夹。",
   "STABLE": "稳定版",
   "Latest": "最新",
-  "Go to stable v{0}": "切换到稳定版 v{0}",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "1.0.13 之前的版本使用旧的设置文件夹，因此之后创建的存档不会在其中显示。这些存档会安全保留，换回较新版本后即可重新看到。",
 } satisfies Record<string, string>

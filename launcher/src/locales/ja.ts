@@ -2010,6 +2010,5 @@ export default {
   "Choose a folder that holds only your console saves.": "ゲーム機のセーブデータだけが入ったフォルダーを選択してください。",
   "STABLE": "安定版",
   "Latest": "最新",
-  "Go to stable v{0}": "安定版 v{0} に戻す",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "1.0.13 より前のバージョンは以前の設定フォルダーを使うため、その後のセーブデータは表示されません。データは安全に保管され、新しいバージョンに戻すと再び表示されます。",
 } satisfies Record<string, string>

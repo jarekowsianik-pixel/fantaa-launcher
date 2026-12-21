@@ -2096,6 +2096,5 @@ export default {
   "Choose a folder that holds only your console saves.": "Выберите папку, в которой находятся только сохранения с консоли.",
   "STABLE": "СТАБИЛЬНАЯ",
   "Latest": "Последняя",
-  "Go to stable v{0}": "Перейти на стабильную v{0}",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "Версии до 1.0.13 используют старую папку настроек, поэтому более новые сохранения в них не видны. Они в безопасности и появятся снова в более новой версии.",
 } satisfies Record<string, string>

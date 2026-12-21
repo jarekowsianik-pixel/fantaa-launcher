@@ -1854,6 +1854,5 @@ export default {
   "Choose a folder that holds only your console saves.": "Wähle einen Ordner, der nur deine Konsolen-Spielstände enthält.",
   "STABLE": "STABIL",
   "Latest": "Neueste",
-  "Go to stable v{0}": "Zur stabilen v{0}",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "Versionen vor 1.0.13 verwenden den alten Einstellungsordner. Seitdem erstellte Spielstände erscheinen dort nicht. Sie bleiben sicher und sind mit einer neueren Version wieder da.",
 } satisfies Record<string, string>

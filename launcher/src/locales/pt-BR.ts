@@ -1854,6 +1854,5 @@ export default {
   "Choose a folder that holds only your console saves.": "Escolha uma pasta que contenha apenas seus saves de console.",
   "STABLE": "ESTÁVEL",
   "Latest": "Mais recente",
-  "Go to stable v{0}": "Ir para a estável v{0}",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "Versões anteriores à 1.0.13 usam a pasta de configurações antiga, então os saves feitos desde então não aparecerão nelas. Eles ficam seguros e voltam quando você instalar uma versão mais recente.",
 } satisfies Record<string, string>

@@ -2058,6 +2058,5 @@ export default {
   "Choose a folder that holds only your console saves.": "콘솔 저장 데이터만 들어 있는 폴더를 선택하세요.",
   "STABLE": "안정 버전",
   "Latest": "최신",
-  "Go to stable v{0}": "안정 버전 v{0}(으)로 이동",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "1.0.13 이전 버전은 이전 설정 폴더를 사용하므로 그 이후에 만든 저장 데이터가 표시되지 않습니다. 데이터는 안전하게 보관되며 최신 버전으로 돌아오면 다시 표시됩니다.",
 } satisfies Record<string, string>

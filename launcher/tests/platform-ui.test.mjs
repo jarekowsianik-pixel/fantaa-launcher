@@ -75,7 +75,7 @@ test('manual releases exclude updater calls and Agility even with a stale catalo
   assert.match(s.updateMenu(), /check-update[^]*previous-versions/)
   s.boot.appVersion = '1.0.13'
   assert.match(s.updateMenu(), /data-action="stable-version"/)
-  assert.doesNotMatch(s.updateMenu(), /stable-badge/)
+  assert.match(s.updateMenu(), /v1\.0\.8<\/bdi> <span class="stable-badge">/)
   s.boot.appVersion = s.stableVersion()
   assert.match(s.updateMenu(), /stable-badge/)
   assert.doesNotMatch(s.updateMenu(), /data-action="stable-version"/)

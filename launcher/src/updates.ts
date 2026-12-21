@@ -43,7 +43,7 @@ function updateMenu(): string {
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
       <button type="button" data-action="check-update" id="menu-check">${icons.refresh}${tx('Check for updates')}</button>
       <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Choose a version')}</button>
-      ${state.boot.appVersion === stableVersion() ? '' : `<button type="button" data-action="stable-version" id="menu-stable">${icons.check}${tx('Go to stable v{0}', stableVersion())}</button>`}
+      ${state.boot.appVersion === stableVersion() ? '' : `<button type="button" data-action="stable-version" id="menu-stable">${icons.check}${tx('Install')} <bdi>v${stableVersion()}</bdi>${stableBadge(stableVersion())}</button>`}
       <p role="status" id="update-result" hidden></p>`}
     </div>`
 }

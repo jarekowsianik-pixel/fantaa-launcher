@@ -1854,6 +1854,5 @@ export default {
   "Choose a folder that holds only your console saves.": "اختر مجلدًا يحتوي على ملفات حفظ جهاز الألعاب فقط.",
   "STABLE": "مستقر",
   "Latest": "الأحدث",
-  "Go to stable v{0}": "الانتقال إلى الإصدار المستقر v{0}",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "تستخدم الإصدارات الأقدم من 1.0.13 مجلد الإعدادات القديم، لذلك لن تظهر فيها ملفات الحفظ التي أُنشئت بعد ذلك. تبقى هذه الملفات آمنة وتعود عند تثبيت إصدار أحدث.",
 } satisfies Record<string, string>

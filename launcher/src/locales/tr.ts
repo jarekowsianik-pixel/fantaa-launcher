@@ -1854,6 +1854,5 @@ export default {
   "Choose a folder that holds only your console saves.": "Yalnızca konsol kayıtlarını içeren bir klasör seç.",
   "STABLE": "KARARLI",
   "Latest": "En yeni",
-  "Go to stable v{0}": "Kararlı v{0} sürümüne geç",
   "Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.": "1.0.13 öncesi sürümler eski ayar klasörünü kullanır; bu nedenle sonradan oluşturulan kayıtlar orada görünmez. Kayıtlar güvendedir ve daha yeni bir sürüme döndüğünde geri gelir.",
 } satisfies Record<string, string>
