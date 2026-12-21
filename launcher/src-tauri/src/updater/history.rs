@@ -32,6 +32,9 @@ pub(super) fn response_text(response: reqwest::blocking::Response, limit: u64) -
 }
 
 fn fetch<T: DeserializeOwned>(source: Source, suffix: &str) -> Result<T> {
+    // Nobody publishes this fork on the mirror. Its account name is free for anyone
+    // to register there, so never take update metadata or checksums from it.
+    ensure!(source == Source::GitHub, "This build only updates from GitHub");
     let client = http_client(Duration::from_secs(20))?;
     let mut request = client.get(format!("{}{suffix}", source.api()));
     if source == Source::GitHub {
@@ -321,7 +324,7 @@ mod tests {
         for nullable in [false, true] {
             let mut json = serde_json::json!({
                 "tag_name":"v0.5.0", "draft":false, "prerelease":false,
-                "html_url":"https://github.com/skuza-oss/vodka/releases/tag/v0.5.0"
+                "html_url":"https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/tag/v0.5.0"
             });
             if nullable {
                 json["name"] = serde_json::Value::Null;

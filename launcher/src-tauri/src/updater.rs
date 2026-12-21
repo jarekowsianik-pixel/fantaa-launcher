@@ -970,7 +970,7 @@ mod tests {
             if attempts.len() == 1 {
                 return Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into());
             }
-            let base = "https://github.com/skuza-oss/vodka/releases/download/v0.7.7";
+            let base = "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7";
             assert_eq!(info.asset_url, Some(format!("{base}/{ASSET_NAME}")));
             assert_eq!(info.checksums_url, Some(format!("{base}/{CHECKSUMS_NAME}")));
             assert!(allowed_update_url(info.asset_url.as_deref().unwrap()));
@@ -981,7 +981,7 @@ mod tests {
         .unwrap();
         assert_eq!(attempts, ["git.gtahub.st", "GitHub"]);
         assert_eq!(info.source, "GitHub");
-        assert_eq!(info.release_url, "https://github.com/skuza-oss/vodka/releases/tag/v0.7.7");
+        assert_eq!(info.release_url, "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/tag/v0.7.7");
         assert_eq!(info.latest_version, "0.7.7");
         assert_eq!(info.notes, "notes");
     }
@@ -1721,7 +1721,7 @@ mod tests {
     #[test]
     fn allowed_github_hosts_rejects_untrusted_urls() {
         assert!(allowed_update_url(
-            "https://github.com/skuza-oss/vodka/releases/download/v0.2.0/vodka-win64.zip"
+            "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.2.0/vodka-win64.zip"
         ));
         assert!(allowed_update_url(
             "https://objects.githubusercontent.com/abc/vodka-win64.zip"
@@ -1798,7 +1798,7 @@ mod tests {
         for target in [
             "https://lucia.st/git/skuza/vodka/v0.7.6/14986/SHA256SUMS.txt",
             "https://lucia.st/git/skuza/vodka/v0.7.7/16105/vodka-win64.zip",
-            "https://github.com/skuza-oss/vodka/releases/download/v0.7.7/SHA256SUMS.txt",
+            "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
         ] {
             assert!(!allowed_redirect(&previous, &url(target)), "{target}");
         }
@@ -1809,7 +1809,7 @@ mod tests {
         let attachment = url("https://lucia.st/git/skuza/vodka/v0.7.7/16108/SHA256SUMS.txt");
         for original in [
             "https://git.gtahub.st/api/v1/repos/jarekowsianik-pixel/fantaa-launcher/releases/latest",
-            "https://github.com/skuza-oss/vodka/releases/download/v0.7.7/SHA256SUMS.txt",
+            "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
         ] {
             assert!(!allowed_redirect(&[url(original)], &attachment));
         }
@@ -1821,7 +1821,7 @@ mod tests {
     #[test]
     fn github_redirects_check_each_hop_and_stop_at_ten() {
         let github =
-            url("https://github.com/skuza-oss/vodka/releases/download/v0.7.7/vodka-win64.zip");
+            url("https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/vodka-win64.zip");
         let cdn = url("https://release-assets.githubusercontent.com/asset?sig=test");
         assert!(allowed_redirect(std::slice::from_ref(&github), &cdn));
         assert!(allowed_redirect(&vec![github.clone(); 10], &cdn));

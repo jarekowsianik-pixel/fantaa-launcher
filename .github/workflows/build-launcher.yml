@@ -55,9 +55,22 @@ jobs:
         with:
           workspaces: launcher/src-tauri
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm test
+      - name: Frontend tests
+        run: |
+          node --test --test-reporter=tap tests/*.test.mjs > $env:RUNNER_TEMP/tests.tap
+          $failed = $LASTEXITCODE
+          Get-Content $env:RUNNER_TEMP/tests.tap -Tail 12
+          if ($failed) {
+            $lines = Select-String "^ *not ok" $env:RUNNER_TEMP/tests.tap -Context 0,26 | ForEach-Object { $_.Line; $_.Context.PostContext }
+            "::error::" + (($lines -replace "%", "%25") -join "%0A")
+            exit 1
+          }
       - run: pnpm build
         if: always()
       - run: cargo test --locked --no-fail-fast
         if: always()
         working-directory: launcher/src-tauri
+        env:
+          # The default temp path uses a short name (RUNNER~1), which shell links expand.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
