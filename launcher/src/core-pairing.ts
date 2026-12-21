@@ -52,7 +52,7 @@ export function drawCoreMismatch(): void {
   host.innerHTML = `
     <div>
       <strong>${tx('Launcher and core builds differ. Shader preparation may fail.')}</strong>
-      <div>${tx('VODKA core')} (${esc(pair.selectedBuild)}) · <bdi>${esc(pair.selected)}</bdi></div>
+      <div>${tx('FANTAA core')} (${esc(pair.selectedBuild)}) · <bdi>${esc(pair.selected)}</bdi></div>
       <div>${tx('Launcher')} (${esc(pair.launcherBuild)}) · ${pair.bundled
         ? `<bdi>${esc(pair.bundled)}</bdi>`
         : tx('No matching bundled vodka.exe found.')}</div>

@@ -1,7 +1,7 @@
 //! Windows facts for the pagefile planner (`pcsetup::pagefile`) and the
 //! registry access of its elevated helper. Reads are native and exact (type
 //! and bytes, 64-bit view); the only writes are the approved `PagingFiles`
-//! value and VODKA's own restore point under `HKLM\SOFTWARE\VODKA\PcSetup`,
+//! value and FANTAA's own restore point under `HKLM\SOFTWARE\FANTAA\PcSetup`,
 //! which only administrators can change.
 
 use crate::pcsetup::Check;
@@ -20,7 +20,7 @@ use windows::core::{HSTRING, PCWSTR, w};
 pub(crate) const MEMORY_KEY: PCWSTR = w!(r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management");
 const PAGING_FILES: PCWSTR = w!("PagingFiles");
 const EXISTING_PAGE_FILES: PCWSTR = w!("ExistingPageFiles");
-pub(crate) const BACKUP_KEY: PCWSTR = w!(r"SOFTWARE\VODKA\PcSetup");
+pub(crate) const BACKUP_KEY: PCWSTR = w!(r"SOFTWARE\FANTAA\PcSetup");
 const PAGEFILE_BACKUP: PCWSTR = w!("Pagefile");
 
 struct Key(HKEY);
@@ -328,7 +328,7 @@ mod tests {
     #[test]
     fn native_reads_report_absent_values_and_list_volumes() {
         assert_eq!(read_raw(MEMORY_KEY, w!("VodkaValueThatDoesNotExist")), Ok(RawValue::Absent));
-        assert_eq!(read_raw(w!(r"SOFTWARE\VODKA\NoSuchKeyForTests"), PAGING_FILES), Ok(RawValue::Absent));
+        assert_eq!(read_raw(w!(r"SOFTWARE\FANTAA\NoSuchKeyForTests"), PAGING_FILES), Ok(RawValue::Absent));
         let volumes = volumes();
         assert!(volumes.iter().all(|v| v.letter.is_ascii_uppercase()));
         assert!(boot_id() <= now_secs());

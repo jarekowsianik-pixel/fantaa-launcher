@@ -3,7 +3,7 @@
 //! two helpers from changing anything at the same time.
 //!
 //! - The launcher stores the approval in its user's registry, under the
-//!   volatile key `HKCU\Software\VODKA\PcSetup\Approvals` (nothing in it
+//!   volatile key `HKCU\Software\FANTAA\PcSetup\Approvals` (nothing in it
 //!   outlives the logon), named by the operation ID. The record holds the
 //!   verb, the preview's fingerprint, the runner, an expiry and the SHA-256
 //!   of a fresh random nonce. Only the helper's command line carries the
@@ -35,9 +35,9 @@ pub(crate) const HELPER_LOCK: &str = r"Global\VODKA-PcSetup-Helper";
 /// How long a helper waits for another one to finish.
 pub(crate) const LOCK_WAIT: Duration = Duration::from_secs(30);
 
-const PARENT: PCWSTR = w!(r"Software\VODKA\PcSetup");
+const PARENT: PCWSTR = w!(r"Software\FANTAA\PcSetup");
 const APPROVALS: PCWSTR = w!("Approvals");
-const APPROVALS_PATH: &str = r"Software\VODKA\PcSetup\Approvals";
+const APPROVALS_PATH: &str = r"Software\FANTAA\PcSetup\Approvals";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -292,7 +292,7 @@ mod tests {
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     const NONCE: &str = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
-    const EXE: &str = r"D:\VODKA\vodka.exe";
+    const EXE: &str = r"D:\FANTAA\vodka.exe";
 
     #[derive(Default)]
     struct Memory(Vec<(String, Approval)>);

@@ -81,7 +81,7 @@ export function renderMods(list: ModList | undefined, extra: string, nativeOff: 
     ${list.warnings.length ? `<details class="mod-warning"><summary>${esc(t('Check your mod folders.'))}</summary>
       ${list.warnings.map(warning => `<bdi class="mod-path">${esc(warning)}</bdi>`).join('')}</details>` : ''}
     <section class="mod-group${disabled ? ' is-off' : ''}">
-      ${list.folders.length ? native : `<p class="mod-note">${esc(t('Check the game folder and VODKA core in Settings → Launcher → Folders.'))}</p>`}
+      ${list.folders.length ? native : `<p class="mod-note">${esc(t('Check the game folder and FANTAA core in Settings → Launcher → Folders.'))}</p>`}
     </section>
     ${visePanel}
     <div class="mod-folder extra-folder">

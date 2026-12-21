@@ -208,7 +208,7 @@ const PACKAGES: &[Package] = &[
             pin: Some("032735c063d372d52961ca4583d449fa2f800be74d5d6373da3ee9b574bc0860"),
         },
         members: &[
-            // Use a private name so Windows only loads the DLL when VODKA requests it.
+            // Use a private name so Windows only loads the DLL when FANTAA requests it.
             Member::new(
                 "dlssg_sm86.dll",
                 "version.dll",
@@ -901,7 +901,7 @@ pub fn install(app: &AppHandle, root: &Path, id: Option<&str>, batch: &InstallBa
         // connecting and each stalled read; `deadline` bounds the whole transfer.
         .connect_timeout(Duration::from_secs(if automatic { 5 } else { 15 }))
         .read_timeout(Duration::from_secs(if automatic { 45 } else { 900 }))
-        .user_agent("VODKA Launcher/0.7.8")
+        .user_agent("FANTAA Launcher/0.7.8")
         .build()?;
     if let Some(id) = id {
         let package = lookup(id)?;

@@ -198,7 +198,7 @@ pub(crate) fn wanted_mib(ram_mib: u64) -> u64 {
     (36 * 1024u64).saturating_sub(ram_mib).max(16 * 1024)
 }
 
-/// Free space a drive needs before VODKA proposes a new pagefile on it.
+/// Free space a drive needs before FANTAA proposes a new pagefile on it.
 pub(crate) fn target_need(ram_mib: u64) -> u64 {
     HEALTHY_FREE.max(wanted_mib(ram_mib).saturating_mul(MIB)).saturating_add(RESERVE)
 }
@@ -430,7 +430,7 @@ pub(crate) struct Backup {
 pub(crate) const BACKUP_VERSION: u32 = 1;
 
 impl Backup {
-    /// Restore is offered while the value is still exactly what VODKA wrote.
+    /// Restore is offered while the value is still exactly what FANTAA wrote.
     pub(crate) fn restorable(&self, current: &Result<RawValue, u32>) -> bool {
         !matches!(self.state, BackupState::Restored)
             && matches!(current, Ok(RawValue::Present { kind: REG_MULTI_SZ, bytes }) if *bytes == self.after)
@@ -571,7 +571,7 @@ pub(crate) fn apply_transaction(
 }
 
 /// Puts back the saved bytes, or removes a value that did not exist, only
-/// while the value is still exactly what VODKA wrote.
+/// while the value is still exactly what FANTAA wrote.
 pub(crate) fn restore_transaction(store: &mut impl Store, expected: &str, boot: u64) -> HelperCode {
     let mut backup = match store.load_backup() {
         Err(_) => return HelperCode::ReadFailed,
@@ -595,7 +595,7 @@ pub(crate) fn restore_transaction(store: &mut impl Store, expected: &str, boot: 
         RawValue::Absent => store.delete(),
     };
     // As in apply: "nothing changed" only when a readback still shows
-    // VODKA's value; a failed flush goes on to the readback below.
+    // FANTAA's value; a failed flush goes on to the readback below.
     if let Err(WriteError::Rejected(code)) = written {
         return if backup.restorable(&store.read()) { write_error(code) } else { HelperCode::VerifyFailed };
     }
@@ -753,7 +753,7 @@ fn problem_check(problem: &Problem, ram_mib: u64) -> Check {
 
 /// The System row for the pagefile. Changes are offered as a reviewable
 /// preview (`review`), never as a bulk fix, and Restore stays visible while
-/// VODKA's change is in place, even when the row is OK.
+/// FANTAA's change is in place, even when the row is OK.
 pub(crate) fn pagefile_check(snapshot: &Snapshot) -> Check {
     let restorable = snapshot.backup.as_ref().filter(|b| b.restorable(&snapshot.raw));
     if let Some(backup) = restorable
@@ -821,7 +821,7 @@ pub(crate) fn pagefile_check(snapshot: &Snapshot) -> Check {
             "pagefile",
             TITLE,
             Status::Info,
-            "Set up in a way VODKA does not change automatically. Check it in the Windows Virtual memory settings.",
+            "Set up in a way FANTAA does not change automatically. Check it in the Windows Virtual memory settings.",
         )
         .guide("pagefile-manual"),
     };
@@ -1263,7 +1263,7 @@ mod tests {
             (store.fail_flush, store.drop_write, store.reject_after_write) = (flush, drop, reject);
             assert_eq!(restore_transaction(&mut store, &restore_fingerprint(&backup), 1), code, "{flush:?} {drop} {reject}");
         }
-        // A refused restore that left VODKA's value in place changed nothing.
+        // A refused restore that left FANTAA's value in place changed nothing.
         let (mut store, facts, expected) = example();
         assert_eq!(apply_transaction(&mut store, &facts, &expected, "op", 1, 1), HelperCode::Done);
         let backup = store.backup.clone().unwrap();

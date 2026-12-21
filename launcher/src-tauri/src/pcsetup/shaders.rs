@@ -1,10 +1,10 @@
 use super::*;
-/// Summary of files inside `shader-replace/` compared against VODKA's own shipped list.
+/// Summary of files inside `shader-replace/` compared against FANTAA's own shipped list.
 #[derive(Debug, Default)]
 pub struct ShaderPackAudit {
     pub vodka_files: usize,
     missing: std::collections::BTreeSet<&'static str>,
-    /// Shader files and pack markers that are not VODKA's (see [`release_shader_name`]).
+    /// Shader files and pack markers that are not FANTAA's (see [`release_shader_name`]).
     pub foreign_files: Vec<PathBuf>,
     pub foreign_dxil: usize,
     pub has_victory_marker: bool,
@@ -46,7 +46,7 @@ pub(crate) fn release_shader_name(name: &str) -> bool {
 }
 
 /// Audits `dir` for foreign shader-pack files (e.g. Victory/ReVictory or LarpCity packs
-/// mixed into VODKA's `shader-replace/`).
+/// mixed into FANTAA's `shader-replace/`).
 pub fn audit_shader_replace(dir: &Path) -> ShaderPackAudit {
     let mut audit = ShaderPackAudit::default();
     let Ok(entries) = fs::read_dir(dir) else {
@@ -117,7 +117,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             )
         } else {
             format!(
-                "Found {n} unrecognized extra file(s) in shader-replace. Clean them so only VODKA's shipped shaders remain."
+                "Found {n} unrecognized extra file(s) in shader-replace. Clean them so only FANTAA's shipped shaders remain."
             )
         };
         let status = if audit.has_victory_marker || audit.foreign_dxil > 0 {
@@ -137,9 +137,9 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             title,
             Status::Bad,
             if crate::platform::WRAPPED {
-                "The shader-replace folder has no VODKA shader files. Restore shader-replace from the matching Linux archive."
+                "The shader-replace folder has no FANTAA shader files. Restore shader-replace from the matching Linux archive."
             } else {
-                "The shader-replace folder has no VODKA shader files. Extract shader-replace again from the complete release archive."
+                "The shader-replace folder has no FANTAA shader files. Extract shader-replace again from the complete release archive."
             },
         );
     }
@@ -156,7 +156,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             Status::Warn,
             format!(
                 "Incomplete bundled shader pack ({missing} missing) in {}. This is the shader-replace folder next to the selected vodka.exe: \
-                 restore it from the matching VODKA release, or select the vodka.exe of the new release in Settings → Launcher → Folders → VODKA core. Missing files: {names}",
+                 restore it from the matching FANTAA release, or select the vodka.exe of the new release in Settings → Launcher → Folders → FANTAA core. Missing files: {names}",
                 dir.display()
             ),
         );
@@ -166,7 +166,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
         title,
         Status::Ok,
         format!(
-            "Clean ({} VODKA shader files, no foreign shader packs).",
+            "Clean ({} FANTAA shader files, no foreign shader packs).",
             audit.vodka_files
         ),
     )
@@ -340,7 +340,7 @@ mod tests {
         assert!(msg.contains("Removed 2"), "{msg}");
         assert!(
             dir.join(shipped).is_file(),
-            "VODKA's shipped file must remain"
+            "FANTAA's shipped file must remain"
         );
         assert!(!dir.join(".shader-pack-version").exists());
         assert!(!dir.join("a53a7977fe762268.compute.dxil").exists());

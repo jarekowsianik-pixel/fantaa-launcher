@@ -32,7 +32,7 @@ function pagefileBody(preview: PagefilePreview): { heading: string, body: string
   const heading = restore ? t('Restore your previous pagefile settings')
     : preview.kind === 'convert' ? t('Let Windows manage the pagefile on {0}', preview.target)
       : t('Add a pagefile on {0}', preview.target)
-  const intro = restore ? tx('This puts back the exact pagefile settings VODKA saved before its change.')
+  const intro = restore ? tx('This puts back the exact pagefile settings FANTAA saved before its change.')
     : preview.kind === 'convert' ? tx('Windows will manage the size of the pagefile on {0} instead of keeping it fixed. Your other pagefile settings stay exactly as they are.', preview.target)
       : tx('Windows will manage a new pagefile on {0} ({1} GB free) and grow it when the game needs more memory. Your other pagefile settings stay exactly as they are.', preview.target, preview.targetFreeGb ?? '?')
   const notes: string[] = []
@@ -60,13 +60,13 @@ function dxrBody(preview: DxrPreview): { heading: string, body: string, action: 
   const rows = [
     [t('App'), `<bdi dir="ltr">${esc(preview.app)}</bdi><small class="review-path"><bdi dir="ltr">${esc(preview.exe)}</bdi></small>`],
     [t('NVIDIA profile'), `<bdi dir="ltr">${esc(preview.profile)}</bdi>`],
-    [t('DXR now'), esc(restore ? t('On (set by VODKA)') : off)],
+    [t('DXR now'), esc(restore ? t('On (set by FANTAA)') : off)],
     [t('DXR after'), esc(restore ? off : t('On, for this profile only'))],
   ]
   const body = `
     <p>${restore
       ? tx('This puts the NVIDIA DXR setting for {0} back to how it was. The game will run without ray-traced lighting again.', preview.app)
-      : tx('VODKA changes one NVIDIA driver setting, for {0} only. Other games and your global NVIDIA settings stay as they are.', preview.app)}</p>
+      : tx('FANTAA changes one NVIDIA driver setting, for {0} only. Other games and your global NVIDIA settings stay as they are.', preview.app)}</p>
     <dl class="review-table">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`).join('')}</dl>
     ${renderFacts([
       fact(icons.setup, tx('Windows asks for administrator approval once.')),
@@ -127,9 +127,9 @@ export function setupOutcomeText(id: string, restore: boolean, result: SetupOutc
     case 'busy':
       return { text: t('Another launcher operation is in progress'), error: true }
     case 'conflict':
-      return { text: t('The setting was changed outside VODKA, so nothing was changed. Check it by hand.'), error: true }
+      return { text: t('The setting was changed outside FANTAA, so nothing was changed. Check it by hand.'), error: true }
     case 'outstanding':
-      return { text: t('An earlier VODKA change is still in place. Restore it first.'), error: true }
+      return { text: t('An earlier FANTAA change is still in place. Restore it first.'), error: true }
     case 'nothingToRestore':
       return { text: t('There is nothing to restore.'), error: false }
     case 'backupFailed':
@@ -151,7 +151,7 @@ export function setupOutcomeText(id: string, restore: boolean, result: SetupOutc
   }
 }
 
-/** Manual steps for rows VODKA does not change itself. */
+/** Manual steps for rows FANTAA does not change itself. */
 const guides: Record<string, { intro?: string, steps: string[] }> = {
   'pagefile-manual': {
     steps: [
@@ -162,7 +162,7 @@ const guides: Record<string, { intro?: string, steps: string[] }> = {
     ],
   },
   'pagefile-no-drive': {
-    intro: 'No drive has enough free space for VODKA to add a pagefile safely (about 30 GB). Free up space and press Recheck all, or set it by hand:',
+    intro: 'No drive has enough free space for FANTAA to add a pagefile safely (about 30 GB). Free up space and press Recheck all, or set it by hand:',
     steps: [
       'Press Windows + R, type SystemPropertiesPerformance and press Enter.',
       'Open the Advanced tab and click Change under Virtual memory.',
@@ -181,16 +181,16 @@ const guides: Record<string, { intro?: string, steps: string[] }> = {
     steps: [
       'Install the latest graphics driver.',
       'In Windows Settings, open System, Display, Graphics and set vodka.exe to High performance.',
-      'Restart VODKA and press Recheck all.',
+      'Restart FANTAA and press Recheck all.',
     ],
   },
   'dxr-nvidia-manual': {
-    intro: 'VODKA only changes this itself when vodka.exe has an NVIDIA profile of its own. To change it by hand:',
+    intro: 'FANTAA only changes this itself when vodka.exe has an NVIDIA profile of its own. To change it by hand:',
     steps: [
       'Open NVIDIA Profile Inspector and select the profile that contains vodka.exe.',
       'Find the setting DXR (ID 0x00DE429A) and note its current value so you can put it back later.',
       'Set it to enabled (1) for that profile only and click Apply changes.',
-      'Close VODKA completely, start it again and press Recheck all.',
+      'Close FANTAA completely, start it again and press Recheck all.',
     ],
   },
 }

@@ -3,7 +3,7 @@ import { getLanguage, t } from './i18n'
 // The native launcher sends these formatted status strings over IPC. Localize
 // known messages for display only; the diagnostic log still receives the original.
 const formattedMessages: readonly [RegExp, string][] = [
-  [/^VODKA could not resolve the import (\S+) \(0xC0000409\)\. See launcher\.log for details\.$/, 'VODKA could not resolve the import {0} (0xC0000409). See launcher.log for details.'],
+  [/^FANTAA could not resolve the import (\S+) \(0xC0000409\)\. See launcher\.log for details\.$/, 'FANTAA could not resolve the import {0} (0xC0000409). See launcher.log for details.'],
   [/^containers\s+scanning for shaders \(files scanned: (\d+), unique shaders: (\d+), processed: (\d+)\)$/i, '{0} files scanned · {1} shaders found · {2} processed'],
   [/^This build needs an x86-64-v3 CPU\. Unavailable features: ([A-Z0-9., ]+)\.$/, 'This build needs an x86-64-v3 CPU. Unavailable features: {0}.'],
   [/^Custom, up to (\d+) GB\.$/, 'Custom, up to {0} GB.'],
@@ -13,24 +13,24 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/^Matches the recommendation for (\d+) GB: (.+)\.$/, 'Matches the recommendation for {0} GB: {1}.'],
   [/^Recommended for (\d+) GB: (.+)\.$/, 'Recommended for {0} GB: {1}.'],
   [/^Missing: (.+)\. Re-copy your game dump\.$/, 'Missing: {0}. Re-copy your game dump.'],
-  [/^(.+) running: it can swap triggers and bumpers or send each button twice\. Close it while playing \(VODKA reads Xbox, PlayStation and most pads directly\)\.$/, '{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (VODKA reads Xbox, PlayStation and most pads directly).'],
+  [/^(.+) running: it can swap triggers and bumpers or send each button twice\. Close it while playing \(FANTAA reads Xbox, PlayStation and most pads directly\)\.$/, '{0} running: it can swap triggers and bumpers or send each button twice. Close it while playing (FANTAA reads Xbox, PlayStation and most pads directly).'],
   [/^(.+) running: its overlay can crash Frame Generation or cost frames\. Close it if you have problems\.$/, '{0} running: its overlay can crash Frame Generation or cost frames. Close it if you have problems.'],
   [/\b(\d+) GB RAM: 16 GB or more is needed; keep the pagefile System Managed and close other apps\./, '{0} GB RAM: 16 GB or more is needed; keep the pagefile System Managed and close other apps.'],
   [/\b(\d+) GB RAM\./, '{0} GB RAM.'],
   [/Only (\d+) GB free on the shader cache drive: keep at least 20 GB free\.$/, 'Only {0} GB free on the shader cache drive: keep at least 20 GB free.'],
   [/\b(\d+) GB free on the shader cache drive\.$/, '{0} GB free on the shader cache drive.'],
   [/^Fetching checksums for v([^\s]+)…$/, 'Fetching checksums for v{0}…'],
-  [/^Downloading VODKA v([^\s]+)…$/, 'Downloading VODKA v{0}…'],
-  [/^Installing VODKA v([^\s]+)…$/, 'Installing VODKA v{0}…'],
+  [/^Downloading FANTAA v([^\s]+)…$/, 'Downloading FANTAA v{0}…'],
+  [/^Installing FANTAA v([^\s]+)…$/, 'Installing FANTAA v{0}…'],
   // As `updater.rs` sends it: an ASCII hyphen and three dots.
-  [/^Installed v([^\s]+) - restarting VODKA\.\.\.$/, 'Updated to v{0} — restarting VODKA…'],
+  [/^Installed v([^\s]+) - restarting FANTAA\.\.\.$/, 'Updated to v{0} — restarting FANTAA…'],
   [/^Verifying (.+)$/, 'Verifying {0}'],
   [/^System managed, but only ([\d.]+) GB free on (.+?) — Windows needs ~20 GB free to grow the pagefile or the game can crash with os error 1455\.$/, "System managed, but only {0} GB free on {1} — Windows needs ~20 GB free to grow the pagefile or the game can crash with os error 1455."],
   [/^Custom and small \(up to (\d+) GB; commit limit ~(\d+) GB\)\. The game and shader compiler can crash with os error 1455 \/ 0xC0000409 when commit runs out\.$/, "Custom and small (up to {0} GB; commit limit ~{1} GB). The game and shader compiler can crash with os error 1455 / 0xC0000409 when commit runs out."],
   [/^Found (\d+) foreign file\(s\) in shader-replace \(Victory \/ ReVictory shader pack detected via \.shader-pack-version\)\. Foreign shader packs use a different layout and cause missing pipelines \/ a black 3D world\.$/, "Found {0} foreign file(s) in shader-replace (Victory / ReVictory shader pack detected via .shader-pack-version). Foreign shader packs use a different layout and cause missing pipelines / a black 3D world."],
   [/^Found (\d+) unrecognized file\(s\) in shader-replace \((\d+) foreign \.dxil\)\. Mixing shader packs from other forks \(Victory, LarpCity, etc\.\) causes missing pipelines and a black 3D world\.$/, "Found {0} unrecognized file(s) in shader-replace ({1} foreign .dxil). Mixing shader packs from other forks (Victory, LarpCity, etc.) causes missing pipelines and a black 3D world."],
-  [/^Found (\d+) unrecognized extra file\(s\) in shader-replace\. Clean them so only VODKA's shipped shaders remain\.$/, "Found {0} unrecognized extra file(s) in shader-replace. Clean them so only VODKA's shipped shaders remain."],
-  [/^Clean \((\d+) VODKA shader files, no foreign shader packs\)\.$/, "Clean ({0} VODKA shader files, no foreign shader packs)."],
+  [/^Found (\d+) unrecognized extra file\(s\) in shader-replace\. Clean them so only FANTAA's shipped shaders remain\.$/, "Found {0} unrecognized extra file(s) in shader-replace. Clean them so only FANTAA's shipped shaders remain."],
+  [/^Clean \((\d+) FANTAA shader files, no foreign shader packs\)\.$/, "Clean ({0} FANTAA shader files, no foreign shader packs)."],
   [/^Removed (\d+) foreign file\(s\) from shader-replace\. Run Prepare Shaders once if needed\.$/, "Removed {0} foreign file(s) from shader-replace. Run Prepare Shaders once if needed."],
   // A file name only. `Downloading x: cause` is an updater error chain, not a progress line.
   [/^Downloading ([^:]+)$/, "Downloading {0}"],
@@ -42,8 +42,8 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/^Windows did not start the pagefile on ([A-Z]:) after the restart\. Check that the drive is connected, or use Restore previous\.$/, 'Windows did not start the pagefile on {0} after the restart. Check that the drive is connected, or use Restore previous.'],
   [/^DXR tier ([\d.]+) on (.+)\.$/, 'DXR tier {0} on {1}.'],
   [/^Could not be checked \((adapter|device|feature query): 0x([0-9A-F]{8})\)\.$/, 'Could not be checked ({0}: 0x{1}).'],
-  [/^(.+) reports DXR tier ([\d.]+) to VODKA\. Its lighting needs tier 1\.1\.$/, '{0} reports DXR tier {1} to VODKA. Its lighting needs tier 1.1.'],
-  [/^(.+) reports no DXR support to VODKA\. Its lighting needs tier 1\.1\.$/, '{0} reports no DXR support to VODKA. Its lighting needs tier 1.1.'],
+  [/^(.+) reports DXR tier ([\d.]+) to FANTAA\. Its lighting needs tier 1\.1\.$/, '{0} reports DXR tier {1} to FANTAA. Its lighting needs tier 1.1.'],
+  [/^(.+) reports no DXR support to FANTAA\. Its lighting needs tier 1\.1\.$/, '{0} reports no DXR support to FANTAA. Its lighting needs tier 1.1.'],
   [/^The NVIDIA driver profile "(.+)" turns DXR off for (.+), so the game cannot use ray tracing\.$/, 'The NVIDIA driver profile "{0}" turns DXR off for {1}, so the game cannot use ray tracing.'],
   [/^An NVIDIA predefined profile turns DXR off for (.+), so the game cannot use ray tracing\.$/, 'An NVIDIA predefined profile turns DXR off for {0}, so the game cannot use ray tracing.'],
   [/^(.+) inherits DXR Off from the NVIDIA global profile, so the game cannot use ray tracing\.$/, '{0} inherits DXR Off from the NVIDIA global profile, so the game cannot use ray tracing.'],
@@ -53,7 +53,7 @@ const formattedMessages: readonly [RegExp, string][] = [
   [/^No story saves in (.+)$/, 'No story saves in {0}'],
   [/^Cannot replace (.+)\. The active saves must be a regular directory\.$/, 'Cannot replace {0}. The active saves must be a regular directory.'],
   [/^Imported (\d+) save files\./, 'Imported {0} save files.'],
-  [/ Your previous VODKA saves were kept in (.+)\.$/, ' Your previous VODKA saves were kept in {0}.'],
+  [/ Your previous FANTAA saves were kept in (.+)\.$/, ' Your previous FANTAA saves were kept in {0}.'],
 ]
 
 export function backendText(source: string): string {
@@ -67,7 +67,7 @@ export function backendText(source: string): string {
   const script = /^Missing or linked launcher script: (.+)$/.exec(source)
   if (script) return t('Missing or linked launcher script: {0}', script[1])
   const incomplete = /^Incomplete bundled shader pack \((\d+) missing\) in (.+)\. This is the shader-replace folder next to the selected vodka\.exe: .*Missing files: (.+)$/.exec(source)
-  if (incomplete) return t('Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new vodka.exe in Settings → Launcher → Folders → VODKA core. Missing files: {2}', incomplete[1], incomplete[2], incomplete[3])
+  if (incomplete) return t('Incomplete bundled shader pack ({0} missing) in {1}. Restore the matching pack or select the new vodka.exe in Settings → Launcher → Folders → FANTAA core. Missing files: {2}', incomplete[1], incomplete[2], incomplete[3])
   const foreign = /^Warning: found (\d+) foreign file\(s\) in shader-replace(.*?)\. Foreign shader packs .*Open System → Health → Remove foreign shaders to clean it\.$/.exec(source)
   if (foreign) return t('Warning: found {0} foreign file(s) in shader-replace{1}. Foreign shader packs can cause missing pipelines or a black 3D world. Open System → Health → Remove foreign shaders to clean it.', foreign[1], foreign[2])
   const memory = /^RAM (.+?), swap (.+?), free cache space (.+)$/.exec(source)

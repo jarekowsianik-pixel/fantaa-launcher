@@ -613,13 +613,13 @@ mod tests {
         let backup = DxrBackup {
             version: 1,
             operation: "op".into(),
-            exe: r"D:\VODKA\vodka.exe".into(),
+            exe: r"D:\FANTAA\vodka.exe".into(),
             profile: "larp".into(),
             prior: Prior::Inherited,
             state: DxrBackupState::Applied,
         };
         assert!(backup.outstanding(|_| missing.clone()));
-        assert!(!backup.restored(r"D:\VODKA\vodka.exe", &missing));
+        assert!(!backup.restored(r"D:\FANTAA\vodka.exe", &missing));
 
         let mut info = zeroed::<Profile>();
         info.name[..4].copy_from_slice(&"larp".encode_utf16().collect::<Vec<_>>());
@@ -634,6 +634,6 @@ mod tests {
         info.is_predefined = 1;
         let predefined = app_profile(Ok(&info), false, on, || Metadata::Unknown, false);
         assert!(matches!(&predefined, Drs::Profile(p) if p.predefined && !p.can_delete));
-        assert!(!backup.restorable(r"D:\VODKA\vodka.exe", &predefined));
+        assert!(!backup.restorable(r"D:\FANTAA\vodka.exe", &predefined));
     }
 }
