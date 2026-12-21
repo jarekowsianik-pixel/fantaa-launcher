@@ -322,6 +322,7 @@ test('automatic search offers a busy state, reports a miss and never replaces a 
   assert.doesNotMatch(s.renderFirstRunSetup(), /find-game/)
   s.ready = false
   s.pathStates.gameDir = { state: 'error', detail: 'Missing files' }
+  s.boot.platform = { pickers: [['gameDir', 'directory'], ['larpExe', 'file']], runnerChoices: [] }
   s.isBusyProcess = () => false
   assert.match(s.renderFirstRunSetup(), /data-onboard="findGame">/)
   let during

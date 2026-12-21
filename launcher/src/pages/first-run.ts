@@ -119,7 +119,7 @@ function pathStep(key: SetupPath, current: boolean): string {
       facts.runtimeDir && !checking ? `<button type="button" class="btn sm" data-runner-action="repair"${runnerBlocked() ? ' disabled' : ''}>${tx('Use bundled core')}</button>` : '')
   }
   // Linux setup resolves files and parent folders itself.
-  const find = game && !done && !facts ? `
+  const find = game && !done && !file ? `
     <button type="button" class="btn sm primary" id="find-game" data-onboard="findGame"${setupBlocked('findGame') ? ' disabled' : ''}>
       ${icons.search}${searching ? tx('Searching…') : tx('Find automatically')}
     </button>` : ''
