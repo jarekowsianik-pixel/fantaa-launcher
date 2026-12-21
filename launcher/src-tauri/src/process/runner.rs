@@ -349,7 +349,7 @@ impl Runner {
         }
         if report.diagnostics.preparation.console_rejected {
             anyhow::bail!(
-                "The selected vodka.exe is from an older release that does not support --console. Choose the bundled vodka.exe in Settings → Launcher → Folders → FANTAA core."
+                "The selected fantaa-engine.exe is from an older release that does not support --console. Choose the bundled fantaa-engine.exe in Settings → Launcher → Folders → FANTAA core."
             );
         }
         if report.unknown_prepare {

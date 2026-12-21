@@ -340,20 +340,30 @@ fn http_client(timeout: Duration) -> Result<Client> {
 /// The old launcher can still be running when the new one starts. Retry
 /// cleanup on the next launch, without treating arbitrary .old files as ours.
 pub fn cleanup_old_launcher() {
-    if let Ok(exe) = std::env::current_exe() {
-        cleanup_backup(&append_suffix(&exe, ".old"));
-    }
+    let Ok(exe) = std::env::current_exe() else { return };
+    let old = append_suffix(&exe, ".old");
+    // Keep trying for a while, so the file is gone by the time anyone looks.
+    std::thread::spawn(move || {
+        for _ in 0..30 {
+            if !cleanup_backup(&old) {
+                return;
+            }
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
 }
 
-fn cleanup_backup(path: &Path) {
+/// Whether our own backup is still there and should be tried again.
+fn cleanup_backup(path: &Path) -> bool {
     if let Ok(meta) = fs::symlink_metadata(path)
         && meta.is_file()
         && meta.len() <= MAX_RELEASE_MEMBER
         && let Ok(bytes) = fs::read(path)
         && history::launcher_backup(&bytes)
     {
-        let _ = fs::remove_file(path);
+        return fs::remove_file(path).is_err();
     }
+    false
 }
 
 fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
@@ -704,7 +714,7 @@ fn restart_with_clean_pack(
     if stale.is_empty() {
         return restart();
     }
-    let backup = tempfile::Builder::new().prefix("vodka-previous-shaders-").tempdir_in(root)?;
+    let backup = tempfile::Builder::new().prefix(".fantaa-previous-shaders-").tempdir_in(root)?;
     if stale.iter().any(|p| p == od) {
         fs::create_dir(backup.path().join("nvidia-od"))?;
     }
@@ -802,9 +812,9 @@ impl UpdateTarget<'_> {
             } else {
                 ensure!(
                     self.selected.file_name().is_some_and(|name| {
-                        name.eq_ignore_ascii_case("vodka.exe") || name.eq_ignore_ascii_case("larp.exe")
+                        crate::names::is_core(name) || name.eq_ignore_ascii_case("larp.exe")
                     }),
-                    "Select the FANTAA executable (vodka.exe)"
+                    "Select the FANTAA executable (fantaa-engine.exe)"
                 );
                 crate::config::validate_path("larpExe", self.selected)?;
                 self.selected
@@ -1610,7 +1620,7 @@ mod tests {
             assert_eq!(fs::read(dir.join(name)).unwrap(), name.as_bytes());
         }
         let backup = fs::read_dir(root).unwrap().flatten().find(|e| {
-            e.file_name().to_string_lossy().starts_with("vodka-previous-shaders-")
+            e.file_name().to_string_lossy().starts_with(".fantaa-previous-shaders-")
         }).unwrap();
         assert_eq!(fs::read(backup.path().join(stale[0])).unwrap(), stale[0].as_bytes());
     }

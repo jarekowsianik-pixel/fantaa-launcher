@@ -28,7 +28,7 @@ impl std::fmt::Display for InstallBusy {
 
 impl std::error::Error for InstallBusy {}
 
-pub(super) const LOCK: &str = ".vodka-install.lock";
+pub(super) const LOCK: &str = ".fantaa-install.lock";
 
 // NFS emulates exclusive flock with a write lock. Even existing files must
 // first be opened read-write. Local filesystems may allow read-only locks.

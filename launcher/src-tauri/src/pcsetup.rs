@@ -138,7 +138,7 @@ pub(crate) fn core_mismatch(selected: &Path) -> Option<CoreMismatch> {
         return None;
     }
     let launcher = std::env::current_exe().ok()?;
-    compare_cores(selected, &launcher.with_file_name("vodka.exe"), env!("VODKA_BUILD_ID"))
+    compare_cores(selected, &crate::names::core_in(launcher.parent()?), env!("VODKA_BUILD_ID"))
 }
 
 fn compare_cores(selected: &Path, sibling: &Path, launcher_build: &'static str) -> Option<CoreMismatch> {
@@ -217,8 +217,8 @@ impl SidecarRepair {
         match self {
             Self::Nothing | Self::Restored(_) => None,
             Self::OtherRuntime(runtime) => Some(format!(
-                ". Missing declarations were not restored because the selected vodka.exe is {} and this launcher is build {}. \
-                 Select vodka.exe and shader-replace from the same release as this launcher.",
+                ". Missing declarations were not restored because the selected fantaa-engine.exe is {} and this launcher is build {}. \
+                 Select fantaa-engine.exe and shader-replace from the same release as this launcher.",
                 runtime.describe(),
                 env!("VODKA_BUILD_ID"),
             )),

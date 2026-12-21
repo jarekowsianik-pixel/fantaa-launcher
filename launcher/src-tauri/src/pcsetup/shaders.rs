@@ -99,7 +99,7 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             if crate::platform::WRAPPED {
                 "Missing shader-replace folder. Extract the complete Linux archive or select a shader folder."
             } else {
-                "Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder."
+                "Missing shader-replace folder next to fantaa-engine.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder."
             },
         );
     };
@@ -155,8 +155,8 @@ pub(crate) fn check_shader_replace(config: &Config, root: &Path) -> Check {
             title,
             Status::Warn,
             format!(
-                "Incomplete bundled shader pack ({missing} missing) in {}. This is the shader-replace folder next to the selected vodka.exe: \
-                 restore it from the matching FANTAA release, or select the vodka.exe of the new release in Settings → Launcher → Folders → FANTAA core. Missing files: {names}",
+                "Incomplete bundled shader pack ({missing} missing) in {}. This is the shader-replace folder next to the selected fantaa-engine.exe: \
+                 restore it from the matching FANTAA release, or select the fantaa-engine.exe of the new release in Settings → Launcher → Folders → FANTAA core. Missing files: {names}",
                 dir.display()
             ),
         );
@@ -219,7 +219,7 @@ mod tests {
             assert_eq!(check.status, Status::Warn);
             assert!(check.detail.contains("1 missing") && check.fix.is_none());
             assert!(check.detail.contains(name.as_str()));
-            // #3799: name the scanned folder, which follows the selected vodka.exe.
+            // #3799: name the scanned folder, which follows the selected fantaa-engine.exe.
             assert!(check.detail.contains(&dir.display().to_string()), "{}", check.detail);
             fs::write(dir.join(name), b"fixture").unwrap();
         }
@@ -308,7 +308,7 @@ mod tests {
         let shipped = SHIPPED_SHADERS[0];
         fs::write(dir.join(shipped), b"vodka").unwrap();
         let unrelated = [
-            "vodka.exe",
+            "fantaa-engine.exe",
             "launcher-config.json",
             "readme.txt",
             "custom.dxil",

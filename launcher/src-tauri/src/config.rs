@@ -515,7 +515,7 @@ fn check_runner_names(path: &Path, resolved: Option<&Path>) -> Result<()> {
                 "Check the FANTAA core in Settings → Launcher → Folders."
             );
             ensure!(
-                !name.eq_ignore_ascii_case("vodka-launcher.exe")
+                !crate::names::is_launcher(name)
                     && !name.eq_ignore_ascii_case("larp-launcher.exe"),
                 LAUNCHER
             );
@@ -602,7 +602,7 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
     if is_legacy_name
         && let Some(parent) = paths.larp_exe.parent()
     {
-        let sibling = parent.join("vodka.exe");
+        let sibling = crate::names::core_in(parent);
         if replacement(&sibling) {
             paths.larp_exe = sibling;
             return true;
@@ -611,7 +611,7 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
     if (paths.larp_exe.as_os_str().is_empty() || !paths.larp_exe.is_file())
         && let Some(dir) = beside
     {
-        let beside_vodka = dir.join("vodka.exe");
+        let beside_vodka = crate::names::core_in(dir);
         if replacement(&beside_vodka) {
             paths.larp_exe = beside_vodka;
             return true;

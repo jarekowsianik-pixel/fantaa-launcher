@@ -30,7 +30,7 @@ const languages = LAUNCHER_LANGUAGES.map(([code]) => code).filter(code => !['en'
 globalThis.document = { documentElement: {} }
 
 test('native shader warnings keep the affected paths and point to the localized controls', async () => {
-  const missing = 'Incomplete bundled shader pack (16 missing) in F:/old (backup)/shader-replace. This is the shader-replace folder next to the selected vodka.exe: restore it from the matching FANTAA release, or select the vodka.exe of the new release in Settings → Launcher → Folders → FANTAA core. Missing files: test.dxil'
+  const missing = 'Incomplete bundled shader pack (16 missing) in F:/old (backup)/shader-replace. This is the shader-replace folder next to the selected fantaa-engine.exe: restore it from the matching FANTAA release, or select the fantaa-engine.exe of the new release in Settings → Launcher → Folders → FANTAA core. Missing files: test.dxil'
   const foreign = 'Warning: found 2 foreign file(s) in shader-replace. Foreign shader packs can cause missing pipelines or a black 3D world. Open System → Health → Remove foreign shaders to clean it.'
   for (const lang of languages) {
     await setLanguage(lang, null)
@@ -635,8 +635,8 @@ function requiredMessages() {
     "Enabled in Windows settings. The current state could not be checked.",
     "Disabled in Windows settings. The current state could not be checked.",
     "Check pending. Recheck when the installation is no longer in use.",
-    "The driver's shader heap is raised for vodka.exe (fewer 0x887A0005 device resets).",
-    "Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.",
+    "The driver's shader heap is raised for fantaa-engine.exe (fewer 0x887A0005 device resets).",
+    "Missing shader-replace folder next to fantaa-engine.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.",
     "Downloading official archive",
     "Verifying archive files",
     "Installing verified files",
@@ -658,7 +658,7 @@ function requiredMessages() {
   const finished = completion.match(/format!\("([^"]+)", kind\.label\(\)\)/)[1]
   const kindLabels = processSource.match(/fn label\(self\).*?match self \{([^}]+)}/s)[1]
   for (const [, label] of kindLabels.matchAll(/Self::\w+ => "([^"]+)"/g)) required.add(finished.replace('{}', label))
-  const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NIS|NVIDIA Reflex|FANTAA|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|vodka\.exe)$/
+  const brands = /^(?:Xbox|PlayStation|DLSS|XeSS|FSR|RCAS|CAS|NIS|NVIDIA Reflex|FANTAA|HDR10|Series [XS]|USB|LS\+RS|[LR][SBT]|[A-Z]|MB|GB|MiB|GiB|fantaa-engine\.exe)$/
   return [...required].filter(key => /[a-z]/i.test(key) && !brands.test(key))
 }
 
@@ -695,7 +695,7 @@ test('startup recovery renders localized notices and opens only the relevant des
     commitCapturedKey: token => calls.push(['binding', token]),
     t, esc, backendText, tx: (...args) => esc(t(...args)), icons: {}, notice: undefined,
     setupChecks: [{ fix: true }], isBulkSetupFix: () => true,
-    config: { paths: { gameDir: 'F:/old', larpExe: 'F:/vodka.exe' } },
+    config: { paths: { gameDir: 'F:/old', larpExe: 'F:/fantaa-engine.exe' } },
     pathFields: [{ key: 'gameDir', label: 'Game Folder' }], updateInstalling: false, updateRevision: 0,
     tab: 'Play', capturingBind: {}, runtimeBusy: false, runtimeRequest: 0, renderPane() {},
     el(id) {
@@ -1113,7 +1113,7 @@ test('PC Setup guides and reviewed-change details are translated in every catalo
   const samples = [
     ['System managed, but only 7 GB free on C:. Windows needs about 20 GB free to grow the pagefile, or the game can crash with os error 1455.', ['7', 'C:']],
     ['Configured with a system-managed pagefile on D:. Restart Windows to apply it.', ['D:']],
-    ['The NVIDIA driver profile "Example Profile" turns DXR off for vodka.exe, so the game cannot use ray tracing.', ['Example Profile', 'vodka.exe']],
+    ['The NVIDIA driver profile "Example Profile" turns DXR off for fantaa-engine.exe, so the game cannot use ray tracing.', ['Example Profile', 'fantaa-engine.exe']],
     ['Could not be checked (feature query: 0x887A0004).', ['887A0004']],
   ]
   for (const code of languages) {
@@ -1160,11 +1160,11 @@ test('Bindings: saving a stale edit explains how to recover in each language', a
 })
 
 test('Play: the missing shader-replace launch error is localized and keeps its path', async () => {
-  const literal = /"(Missing 'shader-replace' folder next to vodka\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
+  const literal = /"(Missing 'shader-replace' folder next to fantaa-engine\.exe \(\{\}\)\.[^"]*)"/.exec(read('../src-tauri/src/process/environment.rs'))?.[1]
   assert.ok(literal, 'The launch environment no longer sends this message')
   const path = 'F:\\Games (SSD)\\FANTAA\\shader-replace'
   const message = literal.replace('{}', path)
-  const key = 'Missing shader-replace folder next to vodka.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.'
+  const key = 'Missing shader-replace folder next to fantaa-engine.exe. Extract the full vodka-win64.zip archive (including shader-replace) into one folder.'
   await setLanguage('en', null)
   assert.equal(backendText(message), message)
   for (const code of languages) {

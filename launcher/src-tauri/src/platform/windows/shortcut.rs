@@ -9,6 +9,10 @@ use std::{
 use crate::{quick_play::ARG, shortcut::Entry};
 #[cfg(test)]
 use ::windows::Win32::System::Com::STGM_READ;
+use ::windows::Win32::{
+    System::Com::{CoTaskMemFree, STGM_READWRITE},
+    UI::Shell::{FOLDERID_Desktop, KF_FLAG_DEFAULT, SHGetKnownFolderPath},
+};
 use ::windows::{
     Win32::{
         Foundation::HANDLE,
@@ -30,6 +34,81 @@ use ::windows::{
     core::{HSTRING, Interface},
 };
 use anyhow::{Context, Result, ensure};
+
+/// Points existing shortcuts and taskbar pins at the launcher's new name.
+/// Everything else the player set on them is kept.
+pub(crate) fn follow(old: &Path, new: &Path) {
+    let roaming = std::env::var_os("APPDATA").map(std::path::PathBuf::from);
+    let pins = roaming.map(|dir| dir.join(r"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"));
+    // SAFETY: a plain query for a folder. The returned string is copied and freed.
+    let desktop = unsafe {
+        SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None).ok().and_then(|path| {
+            let text = path.to_string().ok();
+            CoTaskMemFree(Some(path.0.cast()));
+            text.map(std::path::PathBuf::from)
+        })
+    };
+    for dir in [desktop, pins].into_iter().flatten() {
+        follow_in(&dir, old, new);
+    }
+}
+
+fn follow_in(dir: &Path, old: &Path, new: &Path) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("lnk"))
+            && let Err(error) = retarget(&path, old, new)
+        {
+            eprintln!("Updating {}: {error:#}", path.display());
+        }
+    }
+}
+
+fn retarget(path: &Path, old: &Path, new: &Path) -> Result<()> {
+    let same = |text: &[u16]| Path::new(&string(text)).as_os_str().eq_ignore_ascii_case(old);
+    with_link(|link, file| {
+        let (mut target, mut icon) = ([0; 32768], [0; 32768]);
+        let mut index = 0;
+        // SAFETY: the buffers live through each call. The target is never resolved or run.
+        unsafe {
+            file.Load(&HSTRING::from(path), STGM_READWRITE)?;
+            link.GetPath(&mut target, std::ptr::null_mut(), 0)?;
+            if !same(&target) {
+                return Ok(());
+            }
+            link.GetIconLocation(&mut icon, &mut index)?;
+            link.SetPath(&HSTRING::from(new))?;
+            if same(&icon) {
+                link.SetIconLocation(&HSTRING::from(new), index)?;
+            }
+            file.Save(&HSTRING::from(path), true)?;
+        }
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn shortcuts_follow_a_new_launcher_name_and_keep_everything_else() {
+    let temp = tempfile::tempdir().unwrap();
+    let (old, new) = (temp.path().join("vodka-launcher.exe"), temp.path().join("FANTAA Launcher.exe"));
+    let other = temp.path().join("other.exe");
+    for exe in [&old, &new, &other] {
+        std::fs::write(exe, b"fixture").unwrap();
+    }
+    let link = |name: &str| temp.path().join(name);
+    write(&link("play.lnk"), &old, Entry::QuickPlay).unwrap();
+    write(&link("open.lnk"), &old, Entry::Launcher).unwrap();
+    write(&link("other.lnk"), &other, Entry::Launcher).unwrap();
+    std::fs::write(link("broken.lnk"), b"not a link").unwrap();
+    let kept = std::fs::read(link("other.lnk")).unwrap();
+    // The old program is gone by then.
+    std::fs::remove_file(&old).unwrap();
+    follow_in(temp.path(), &old, &new);
+    assert!(inspect(&link("play.lnk"), &new).unwrap() == Some(Entry::QuickPlay));
+    assert!(inspect(&link("open.lnk"), &new).unwrap() == Some(Entry::Launcher));
+    assert_eq!(std::fs::read(link("other.lnk")).unwrap(), kept);
+}
 
 pub(crate) const NAME: &str = "FANTAA.lnk";
 pub(crate) const ALTERNATE: Option<&str> = Some("FANTAA (quick play).lnk");

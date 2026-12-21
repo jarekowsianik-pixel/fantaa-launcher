@@ -14,6 +14,9 @@ use crate::{settings, shader_import};
 /// The identifier both launchers used.
 pub const SHARED: &str = "app.skuza.vodka";
 const CONFIG: &str = "launcher-config.json";
+const CACHE: &str = "cache";
+/// Present until the prepared shaders have been brought over too.
+const PENDING: &str = "bring-shaders.txt";
 /// The first release that keeps its settings and saves apart.
 const FIRST_SEPARATE: &str = "1.0.13";
 
@@ -50,10 +53,13 @@ fn adopt(shared: &Path, own: &Path, beside: Option<&Path>) -> Result<()> {
         let entry = entry?;
         let name = entry.file_name();
         // The browser profile and logs belong to the launcher that wrote them.
-        if name != CONFIG && name != "webview" && name != "logs" {
-            let whole = name != "cache";
-            carry(&entry.path(), &own.join(name), whole)?;
+        // A hundred thousand shaders can take minutes. They follow once the window is open.
+        if name != CONFIG && name != CACHE && name != "webview" && name != "logs" {
+            carry(&entry.path(), &own.join(name), true)?;
         }
+    }
+    if shared.join(CACHE).is_dir() {
+        fs::write(own.join(PENDING), "")?;
     }
     if let Some(paths) = config.get_mut("paths").and_then(Value::as_object_mut) {
         for path in paths.values_mut() {
@@ -62,13 +68,30 @@ fn adopt(shared: &Path, own: &Path, beside: Option<&Path>) -> Result<()> {
             }
         }
         // The other launcher's settings can name its own core.
-        if let Some(core) = beside.map(|dir| dir.join("vodka.exe")).filter(|core| core.is_file()) {
+        if let Some(core) = beside.map(crate::names::core_in).filter(|core| core.is_file()) {
             paths.insert("larpExe".into(), core.to_string_lossy().into());
         }
     }
     settings::atomic_write(&own.join(CONFIG), &serde_json::to_vec_pretty(&config)?)?;
     ensure!(own.join(CONFIG).is_file(), "The settings were not saved");
     Ok(())
+}
+
+/// Whether the shaders still have to be brought over to this folder.
+pub fn shaders_pending(own: &Path) -> bool {
+    own.join(PENDING).is_file()
+}
+
+/// Brings them over and returns how many files were added. An interrupted copy
+/// continues with what is missing.
+pub fn bring_shaders(own: &Path) -> io::Result<u64> {
+    if !shaders_pending(own) {
+        return Ok(0);
+    }
+    let shared = own.with_file_name(SHARED).join(CACHE);
+    let added = if shared.is_dir() { carry(&shared, &own.join(CACHE), false)? } else { 0 };
+    fs::remove_file(own.join(PENDING))?;
+    Ok(added)
 }
 
 fn rebase(path: &str, from: &Path, to: &Path) -> Option<String> {
@@ -81,29 +104,35 @@ fn rebase(path: &str, from: &Path, to: &Path) -> Option<String> {
 
 /// Finished cache entries never change and are linked. Everything else is copied.
 /// Unless the `whole` folder matters, a file in use is left out: a cache is refilled.
-fn carry(from: &Path, to: &Path, whole: bool) -> io::Result<()> {
+fn carry(from: &Path, to: &Path, whole: bool) -> io::Result<u64> {
+    let mut added = 0;
     let kind = fs::symlink_metadata(from)?.file_type();
     if kind.is_dir() {
         // The game's unpacked data can take many gigabytes and is made again.
         if from.file_name().is_some_and(|name| name == "dstorage") {
-            return Ok(());
+            return Ok(0);
         }
         fs::create_dir_all(to)?;
         for entry in fs::read_dir(from)? {
             let entry = entry?;
-            carry(&entry.path(), &to.join(entry.file_name()), whole)?;
+            added += carry(&entry.path(), &to.join(entry.file_name()), whole)?;
         }
     } else if kind.is_file() {
         let entry = from.file_name().and_then(|name| name.to_str()).is_some_and(shader_import::is_entry);
-        if !(entry && fs::hard_link(from, to).is_ok()) {
-            // An interrupted earlier attempt may have left an older or partial copy.
-            match fs::copy(from, to) {
-                Err(error) if whole => return Err(error),
-                _ => {}
-            }
+        // Entries never change, so one that is already there is complete.
+        if entry && !whole && to.exists() {
+            return Ok(0);
+        }
+        if entry && fs::hard_link(from, to).is_ok() {
+            return Ok(1);
+        }
+        // An interrupted earlier attempt may have left an older or partial copy.
+        match fs::copy(from, to) {
+            Err(error) if whole => return Err(error),
+            _ => added += 1,
         }
     }
-    Ok(())
+    Ok(added)
 }
 
 #[cfg(test)]
@@ -155,6 +184,14 @@ mod tests {
         assert!(path("cacheDir").starts_with(&own));
         assert_eq!(path("modsDir"), PathBuf::from(format!("{}-mods", shared.display())));
         assert_eq!(saved["language"], "pl");
+        // The window opens before the shaders are copied. A stopped copy continues.
+        assert!(shaders_pending(&own) && !own.join("cache").exists());
+        let second = format!("cache/shaders/0f/{}", "b".repeat(62));
+        put(shared.join(&second), "shader");
+        put(own.join(&second), "shader");
+        assert_eq!(bring_shaders(&own).unwrap(), 2);
+        assert!(!shaders_pending(&own));
+        assert_eq!(bring_shaders(&own).unwrap(), 0);
         assert_eq!(fs::read(own.join(&entry)).unwrap(), b"shader");
         assert!(!own.join("cache/dstorage").exists() && !own.join("webview").exists());
 

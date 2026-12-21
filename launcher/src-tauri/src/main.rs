@@ -9,6 +9,8 @@ mod first_run;
 mod hardware;
 mod instance;
 mod mods;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod names;
 #[cfg(windows)]
 mod own_folder;
 mod pcsetup;
@@ -936,11 +938,30 @@ fn finish_close(
     Ok(true)
 }
 
+/// Called once this is the only launcher, so nothing else uses the files.
+#[cfg(windows)]
+fn use_own_names(launcher: &Path) {
+    let Some(dir) = launcher.parent() else { return };
+    let Ok(_installation) = instance::lock_install(dir) else { return };
+    let _ = fs::remove_file(dir.join(".vodka-install.lock")); // Its name in earlier releases.
+    names::tidy(launcher, env!("VODKA_BUILD_ID"), updater::installed_build_id);
+    let (old, new) = (dir.join(names::PACKAGED_CORE), dir.join(names::CORE));
+    if new.is_file() && !old.exists() {
+        let _ = platform::checks::move_gpu_pref(&old, &new);
+    }
+    let old = dir.join(names::PACKAGED_LAUNCHER);
+    if launcher != old && !old.exists() {
+        platform::shortcut::follow(&old, launcher);
+    }
+}
+
 fn setup_launcher(app: &AppHandle) -> Result<()> {
     let launcher = shortcut::launcher_path(app)?;
     // Copy settings only once no other launcher can be writing them.
     #[cfg(windows)]
     instance::enter(app)?;
+    #[cfg(windows)]
+    use_own_names(&launcher);
     let base = platform::base_dir(&launcher, || {
         let own = app.path().app_config_dir()?;
         #[cfg(windows)]
@@ -952,6 +973,9 @@ fn setup_launcher(app: &AppHandle) -> Result<()> {
     instance::enter(app)?;
     if platform::UPDATES { updater::cleanup_old_launcher(); }
     let play = std::env::args_os().nth(1).is_some_and(|arg| arg == quick_play::ARG);
+    // Without its window the launcher could not show that shaders are being copied.
+    #[cfg(windows)]
+    let play = play && !own_folder::shaders_pending(&app.state::<Launcher>().base);
     quick_play::start(app, play)
 }
 

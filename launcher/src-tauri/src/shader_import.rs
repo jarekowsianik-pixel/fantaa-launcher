@@ -36,8 +36,19 @@ pub struct Imported {
 
 /// Runs once for each cache folder, before its first preparation or start.
 #[tauri::command]
-pub async fn import_shader_cache(cache_dir: PathBuf, game_dir: PathBuf) -> Reply<Imported> {
+pub async fn import_shader_cache(state: tauri::State<'_, crate::Launcher>, cache_dir: PathBuf, game_dir: PathBuf) -> Reply<Imported> {
+    let base = state.base.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        // Our own shaders from before the settings folder moved come first.
+        #[cfg(windows)]
+        if cache_dir.starts_with(&base) {
+            let shaders = crate::own_folder::bring_shaders(&base).map_err(|e| e.to_string())?;
+            if shaders > 0 {
+                return Ok(Imported { shaders, pipelines: 0 });
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = base;
         if !cache_dir.is_absolute() || done(&cache_dir) {
             return Ok(Imported::default());
         }

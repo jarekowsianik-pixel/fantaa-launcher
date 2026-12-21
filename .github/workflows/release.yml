@@ -78,6 +78,9 @@ jobs:
       - name: Build and package (zip + installer)
         run: .\scripts\build-release.ps1 -AllowDirty
 
+      - name: Check the installer
+        run: .\scripts\tests\installer.ps1 -Setup dist\FANTAA-Setup.exe -Package dist\vodka-win64.zip
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

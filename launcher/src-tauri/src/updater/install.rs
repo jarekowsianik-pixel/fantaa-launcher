@@ -165,7 +165,7 @@ impl Change<'_> {
         // overwritten or removed. Only discard bytes this update installed.
         let parent = self.dest.parent().context("Missing update directory")?;
         let holding = tempfile::Builder::new()
-            .prefix(".vodka-undo-")
+            .prefix(".fantaa-undo-")
             .tempdir_in(parent)?;
         let path = holding.path().join("installed");
         move_to_vacant(&self.dest, &path)?;
@@ -250,7 +250,7 @@ fn retain_launcher(original: &Path, backups: &Path) -> Result<PathBuf> {
     } else {
         Some(
             tempfile::Builder::new()
-                .prefix(".vodka-restore-")
+                .prefix(".fantaa-restore-")
                 .tempdir_in(parent)?,
         )
     };
@@ -411,14 +411,14 @@ impl<'a> Journal<'a> {
 // Read the saved path without Config::load, which may migrate and rewrite it.
 pub(super) fn rollback_root(base: &Path, current: &Path, selected: &Path) -> Result<PathBuf> {
     let core = if selected.as_os_str().is_empty() {
-        current.with_file_name("vodka.exe")
+        crate::names::core_in(current.parent().context("Missing FANTAA directory")?)
     } else {
         selected.to_owned()
     };
     ensure!(
         core.file_name()
-            .is_some_and(|n| n.eq_ignore_ascii_case("vodka.exe")),
-        "Select the FANTAA executable (vodka.exe)"
+            .is_some_and(crate::names::is_core),
+        "Select the FANTAA executable (fantaa-engine.exe)"
     );
     crate::config::validate_path("larpExe", &core)?;
     let file = base.join("launcher-config.json");
@@ -439,7 +439,7 @@ pub(super) fn rollback_root(base: &Path, current: &Path, selected: &Path) -> Res
     // With no saved path only the adjacent runner is implied. In particular,
     // losing a previously verified external selection must cancel the install.
     let expected = if saved.as_os_str().is_empty() {
-        current.with_file_name("vodka.exe")
+        crate::names::core_in(current.parent().context("Missing FANTAA directory")?)
     } else {
         saved
     };
@@ -458,7 +458,7 @@ pub(super) fn apply(
 ) -> Result<(Option<Vec<u8>>, bool)> {
     let mut journal = Journal {
         backups: tempfile::Builder::new()
-            .prefix(".vodka-restore-")
+            .prefix(".fantaa-restore-")
             .tempdir_in(root)?,
         changed: Vec::new(),
         created: Vec::new(),
@@ -477,6 +477,7 @@ pub(super) fn apply(
         let mut target = current;
         if let (Some(current), Some(bytes)) = (current, &package.launcher) {
             if canonical != current
+                && current.file_name() != Some(crate::names::LAUNCHER.as_ref())
                 && fs::canonicalize(&canonical).ok() != Some(fs::canonicalize(current)?)
             {
                 launchers.push((stage(&canonical, bytes)?, canonical.as_path(), bytes, false));
@@ -487,6 +488,11 @@ pub(super) fn apply(
 
         for (file, dest, bytes) in staged {
             journal.replace(&dest, file, bytes, false)?;
+        }
+        // Every release starts from the packaged name. Only the new launcher
+        // knows whether its version uses another one.
+        if package.vodka {
+            journal.retire(&root.join(crate::names::CORE))?;
         }
         journal.retire_shaders(root, &package)?;
         for (file, dest, bytes, running) in launchers {
@@ -697,7 +703,7 @@ mod tests {
                 entry
                     .file_name()
                     .to_string_lossy()
-                    .starts_with(".vodka-restore-")
+                    .starts_with(".fantaa-restore-")
             })
             .unwrap();
         assert!(

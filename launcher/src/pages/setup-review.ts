@@ -180,14 +180,14 @@ const guides: Record<string, { intro?: string, steps: string[] }> = {
   'dxr-driver': {
     steps: [
       'Install the latest graphics driver.',
-      'In Windows Settings, open System, Display, Graphics and set vodka.exe to High performance.',
+      'In Windows Settings, open System, Display, Graphics and set fantaa-engine.exe to High performance.',
       'Restart FANTAA and press Recheck all.',
     ],
   },
   'dxr-nvidia-manual': {
-    intro: 'FANTAA only changes this itself when vodka.exe has an NVIDIA profile of its own. To change it by hand:',
+    intro: 'FANTAA only changes this itself when fantaa-engine.exe has an NVIDIA profile of its own. To change it by hand:',
     steps: [
-      'Open NVIDIA Profile Inspector and select the profile that contains vodka.exe.',
+      'Open NVIDIA Profile Inspector and select the profile that contains fantaa-engine.exe.',
       'Find the setting DXR (ID 0x00DE429A) and note its current value so you can put it back later.',
       'Set it to enabled (1) for that profile only and click Apply changes.',
       'Close FANTAA completely, start it again and press Recheck all.',
