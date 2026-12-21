@@ -22,10 +22,10 @@ Unicode True
   !error "OUTFILE must be defined (/DOUTFILE=path)"
 !endif
 
-!define APP_NAME "VODKA"
-!define PUBLISHER "skuza-oss"
+!define APP_NAME "FANTAA Launcher"
+!define PUBLISHER "FANTAA (fork of VODKA by skuza-oss)"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
-!define APP_KEY "Software\${APP_NAME}"
+!define APP_KEY "Software\FANTAA"
 
 Name "${APP_NAME} ${VERSION}"
 OutFile "${OUTFILE}"

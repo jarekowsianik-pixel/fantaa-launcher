@@ -70,12 +70,15 @@ jobs:
           [IO.File]::WriteAllText('CHANGELOG.md', $c -replace '(?s)^# Changelog\r?\n', "# Changelog`n`n## $v - FANTAA update`n`n$msg`n")
           "RELEASE_NOTES<<EOF`n$msg`nEOF" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
-      - name: Build and package
-        run: .\scripts\build-release.ps1 -SkipInstaller -AllowDirty
+      - name: Install NSIS (for the installer)
+        run: choco install nsis -y --no-progress
+
+      - name: Build and package (zip + installer)
+        run: .\scripts\build-release.ps1 -AllowDirty
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$env:VERSION" dist/vodka-win64.zip dist/SHA256SUMS.txt `
+          gh release create "v$env:VERSION" dist/vodka-win64.zip dist/FANTAA-Setup.exe dist/SHA256SUMS.txt `
             --title "FANTAA Launcher $env:VERSION" --notes "$env:RELEASE_NOTES" --target "${{ github.sha }}"

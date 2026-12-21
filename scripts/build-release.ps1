@@ -519,7 +519,7 @@ if ($actualShaderPack -cne $pinnedShaderPack) {
 
 $package = 'vodka-win64'
 $zipName = "$package.zip"
-$setupName = 'VODKA-Setup.exe'
+$setupName = 'FANTAA-Setup.exe'
 $linuxName = 'vodka-linux-x86_64.tar.gz'
 $dist = Join-Path $repo 'dist'
 $release = Join-Path $dist $package
