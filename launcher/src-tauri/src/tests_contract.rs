@@ -72,6 +72,7 @@ fn empty_config_has_the_windows_wire_defaults() {
         r#"{
         "activeProfile": "Default", "profiles": {},
         "rainFixDefaultV090": true,
+        "mfgStandbyDefault": true,
         "language": "auto",
         "rememberWindowState": true,
         "theme": {"preset": "ember", "colors": {}},
@@ -99,6 +100,7 @@ fn empty_config_has_the_windows_wire_defaults() {
     assert_eq!(to_value(Config::default()).unwrap(), defaults);
     // Deserializing a legacy file leaves the migration pending until Config::load.
     defaults["rainFixDefaultV090"] = json!(false);
+    defaults["mfgStandbyDefault"] = json!(false);
     assert_eq!(
         to_value(serde_json::from_str::<Config>("{}").unwrap()).unwrap(),
         defaults
@@ -286,6 +288,7 @@ fn unknown_json_survives_a_clean_read_but_is_dropped_on_rewrite() {
     fs::write(&exe, "").unwrap();
     let mut input = json!({
         "rainFixDefaultV090": true,
+        "mfgStandbyDefault": true,
         "future": {"value": 1}, "launch": {"future": 2},
         "paths": {"larpExe": exe, "future": 3}, "theme": {"future": 4}
     });

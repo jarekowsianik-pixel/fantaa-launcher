@@ -120,9 +120,13 @@ pub(super) fn dlss_fg_runtime(
         {
             DlssFg::Unlocker
         }
-        // Native 2x is ready without a plugin (#3798).
+        // 3x and 4x on RTX 40 need it. Without DLSS INT8 upscaling (its own
+        // NGX hook) it also loads for 2x or off, so F10 can switch to 3x or 4x
+        // live; native 2x still works through it (#3798).
         Some("ada")
-            if launch.use_mfg_unlocker && choice.starts_dlss() && choice.multiplier != "2x" =>
+            if launch.use_mfg_unlocker
+                && ((choice.starts_dlss() && choice.multiplier != "2x")
+                    || (!int8 && (choice.starts_dlss() || !choice.neural_rendering))) =>
         {
             DlssFg::Unlocker
         }

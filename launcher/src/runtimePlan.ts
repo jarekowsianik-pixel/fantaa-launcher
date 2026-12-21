@@ -35,8 +35,8 @@ export function launchHook(arch: string | undefined, int8: boolean, multiplier: 
   const provider = frameGenProvider(arch, int8, multiplier, generator)
   if (provider === 'unlocker' || provider === 'int8') return provider
   const xess = generator === 'xess' && ['2x', '3x', '4x'].includes(multiplier)
-  if (xess || !['ampere', 'rtx30', 'turing', 'rtx20'].includes(arch ?? '')) return 'none'
-  if (int8) return 'int8'
+  if (xess || !['ampere', 'rtx30', 'turing', 'rtx20', 'ada', 'rtx40'].includes(arch ?? '')) return 'none'
+  if (int8) return ['ada', 'rtx40'].includes(arch ?? '') ? 'none' : 'int8'
   return neuralRendering ? 'none' : 'unlocker'
 }
 

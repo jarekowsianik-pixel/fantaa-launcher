@@ -24,7 +24,8 @@ function fixture(missing = ['streamline']) {
     calls: [], warnings: [], progress: [], batches: [], runtimeBusy: false, backendText: String, runtimeHighlights, runtimePlan,
     config: { launch, paths: { larpExe: 'fixture.exe' }, activeProfile: 'Default' },
     boot: { defaultLaunch: { ...launch }, platform: { agility: true, core: 'fixture.exe', runtimeDir: 'fixture' } },
-    hardware: { vendorId: 0x10de, arch: 'ada' }, hardwarePending: false,
+    // RTX 50: frame generation off loads no DLSS plugin, so turning it on needs one.
+    hardware: { vendorId: 0x10de, arch: 'blackwell' }, hardwarePending: false,
     runtimesChecked: true, runtimeRequest: 0, tab: 'Play', settingsLoaded: true,
     packages: ['agility', 'sdl', 'dlss', 'dlss-rr', 'dlss-latewarp', 'dlss-int8', 'dlss-nr', 'dlss-nr-compat',
       'fsr', 'xess', 'streamline', 'mfg'].map(id => ({ id, title: id, status: missing.includes(id) ? 'Missing' : 'Verified' })),
@@ -100,6 +101,9 @@ test('all triggers use the recommended vendor stack and exclude optional and exp
   for (const trigger of ['startup', 'change', 'play']) {
     assert.deepEqual(s.ids(trigger), ['agility', 'sdl', 'dlss', 'streamline'])
   }
+  // RTX 40 keeps the unlocker loaded at 2x too, so F10 can switch to 3x and 4x.
+  s.hardware = { vendorId: 0x10de, arch: 'ada' }
+  assert.deepEqual(s.ids('play'), ['agility', 'sdl', 'dlss', 'streamline', 'mfg'])
   s.values.frame_generation = '4x'
   assert.ok(s.ids('play').includes('mfg'))
   s.config.launch.useMfgUnlocker = false

@@ -629,9 +629,8 @@ fn play_and_preparation_keep_dlss_frame_generation_ready_while_it_is_off() {
         fs::write(root.join(dir).join(file), b"marker").unwrap();
     }
     type Arch = fn() -> Option<String>;
-    let older: [Arch; 2] = [|| Some("turing".into()), || Some("ampere".into())];
-    let others: [Arch; 4] = [
-        || Some("ada".into()),
+    let older: [Arch; 3] = [|| Some("turing".into()), || Some("ampere".into()), || Some("ada".into())];
+    let others: [Arch; 3] = [
         || Some("blackwell".into()),
         || Some("unknown".into()),
         || None,
@@ -794,14 +793,14 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
     for (arch, mult, expected) in [
         ("blackwell", "2x", false),
         ("blackwell", "4x", false),
-        ("ada", "2x", false),
+        ("ada", "2x", true),
         ("ada", "3x", true),
         ("ada", "4x", true),
         ("ampere", "2x", true),
         ("turing", "4x", true),
         ("ampere", "off", true),
         ("turing", "default", true),
-        ("ada", "off", false),
+        ("ada", "off", true),
         ("blackwell", "off", false),
         ("unknown", "2x", false),
     ] {
@@ -818,7 +817,8 @@ fn mfg_unlocker_auto_resolves_and_requires_streamline() {
         Some(mfg.clone())
     );
     assert_eq!(resolve(&launch, true, Some("ampere"), "xess", "2x"), None);
-    assert_eq!(resolve(&launch, true, Some("ada"), "fsr", "4x"), None);
+    // RTX 40 keeps it loaded while FSR generates, so F10 can switch to DLSS.
+    assert_eq!(resolve(&launch, true, Some("ada"), "fsr", "4x"), Some(mfg.clone()));
 
     launch.use_mfg_unlocker = false;
     assert_eq!(resolve(&launch, true, Some("ada"), "dlss", "3x"), None);

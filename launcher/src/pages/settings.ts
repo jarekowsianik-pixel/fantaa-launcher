@@ -62,13 +62,18 @@ function refreshSettingsViewPreservingFocus(): void {
 // A manual multiplier/generator change selects its provider. Leave an explicit
 // unlocker opt-out alone when the player changes unrelated settings. Off, FSR
 // and XeSS need no provider and keep the choice for the next switch to DLSS.
+// RTX 40 keeps the unlocker loaded at native 2x too, so F10 can switch to 3x and 4x.
+function wantsUnlocker(provider: string): boolean {
+  return provider === 'unlocker' || (provider === 'native' && ['ada', 'rtx40'].includes(state.hardware?.arch ?? ''))
+}
+
 function saveSegmentedSetting(key: string, value: string): void {
   saveTitleSetting(key, value)
   if (key !== 'frame_generation' && key !== 'frame_generator') return
   if (state.hardwarePending || !state.hardware || state.hardware.arch === 'unknown') return
   const provider = selectedFrameGenProvider()
   if (provider === 'none') return
-  const unlock = provider === 'unlocker'
+  const unlock = wantsUnlocker(provider)
   if (state.config.launch.useMfgUnlocker === unlock) return
   state.config.launch.useMfgUnlocker = unlock
   void saveConfig().catch(() => undefined)
@@ -79,7 +84,7 @@ function setLaunchOptionValue(key: keyof LaunchOptions, value: string | boolean 
   Object.assign(state.config.launch, { [key]: value })
   if (before) {
     const after = selectedFrameGenProvider()
-    if (before !== after && after !== 'none') state.config.launch.useMfgUnlocker = after === 'unlocker'
+    if (before !== after && after !== 'none') state.config.launch.useMfgUnlocker = wantsUnlocker(after)
   }
   const field = launchFields.find(f => f.key === key)
   const label = key === 'resolution' ? t('Resolution') : t(field?.label ?? key)

@@ -263,6 +263,9 @@ pub struct Config {
     // Missing on disk means a pre-0.9.0 save, even though new configs start migrated.
     #[serde(default, rename = "rainFixDefaultV090")]
     pub rain_fix_default_v090: bool,
+    // Missing on disk means the unlocker may have been switched off by picking 2x on RTX 40.
+    #[serde(default, rename = "mfgStandbyDefault")]
+    pub mfg_standby_default: bool,
     // The active profile lives in launch + settings.ini. Only inactive copies go in profiles.
     #[serde(rename = "activeProfile", alias = "active_profile")]
     pub active_profile: String,
@@ -282,6 +285,7 @@ impl Default for Config {
             paths: Paths::default(),
             launch: LaunchOptions::default(),
             rain_fix_default_v090: true,
+            mfg_standby_default: true,
             active_profile: "Default".into(),
             profiles: BTreeMap::new(),
             theme: Theme::default(),
@@ -322,6 +326,21 @@ impl Config {
         // Older launchers serialized false even when the user never touched Rain Fix.
         self.launch.rain_fix = true;
         self.rain_fix_default_v090 = true;
+        true
+    }
+
+    /// RTX 40 now loads the frame generation unlocker with the game, so F10 can
+    /// switch to 3x and 4x live. Older launchers turned it off whenever 2x was
+    /// picked, so turn it back on once.
+    pub(crate) fn migrate_mfg_standby(&mut self) -> bool {
+        if self.mfg_standby_default {
+            return false;
+        }
+        self.launch.use_mfg_unlocker = true;
+        for profile in self.profiles.values_mut() {
+            profile.launch.use_mfg_unlocker = true;
+        }
+        self.mfg_standby_default = true;
         true
     }
 
@@ -510,6 +529,7 @@ impl Config {
                 }
                 dirty |= config.normalize_memory_budgets();
                 dirty |= config.migrate_rain_fix();
+                dirty |= config.migrate_mfg_standby();
                 dirty |= Self::repair_launch_options(&mut config.launch, "active");
                 for (name, profile) in &mut config.profiles {
                     dirty |= Self::repair_launch_options(&mut profile.launch, name);
@@ -841,6 +861,26 @@ mod tests {
             config.save(base).unwrap();
             assert!(!Config::load(base).unwrap().launch.rain_fix);
         }
+    }
+
+    #[test]
+    fn frame_generation_unlocker_turns_back_on_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path();
+        let json = serde_json::json!({
+            "rainFixDefaultV090": true,
+            "launch": { "useMfgUnlocker": false }
+        });
+        fs::write(base.join("launcher-config.json"), json.to_string()).unwrap();
+        let mut config = Config::load(base).unwrap();
+        assert!(config.launch.use_mfg_unlocker && config.mfg_standby_default);
+        let saved = Config::read_saved(base).unwrap().unwrap();
+        assert!(saved.launch.use_mfg_unlocker && saved.mfg_standby_default);
+
+        // A later opt-out stays.
+        config.launch.use_mfg_unlocker = false;
+        config.save(base).unwrap();
+        assert!(!Config::load(base).unwrap().launch.use_mfg_unlocker);
     }
 
     #[test]

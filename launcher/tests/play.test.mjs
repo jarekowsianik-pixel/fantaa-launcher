@@ -267,7 +267,7 @@ test('inline downloads require a known missing runtime and never offer DLSS on a
 
 test('inline install targets only the active provider, including Auto and a custom unlocker', () => {
   for (const [arch, multiplier, mode, custom, expected] of [
-    ['ada', '2x', 'off', '', []], ['blackwell', '4x', 'off', '', []],
+    ['ada', '2x', 'off', '', ['mfg']], ['blackwell', '4x', 'off', '', []],
     ['ada', '3x', 'off', '', ['mfg']], ['turing', '2x', 'off', 'custom.dll', []],
     ['ampere', '2x', 'm-perf', '', ['dlss-int8']], ['ampere', '2x', 'off', '', ['mfg']],
   ]) {
@@ -283,8 +283,8 @@ test('inline install targets only the active provider, including Auto and a cust
     assert.equal(s.runtimeNote('dlss').includes('DLSS INT8'), expected.includes('dlss-int8'))
     s.packages[0].status = 'Missing'
     assert.deepEqual([...s.dlssFgStackState().missingIds], ['streamline', ...expected])
-    // RTX 20/30 load their hook for a live switch in F10, so it still needs its packages.
-    const older = ['turing', 'ampere'].includes(arch)
+    // RTX 20/30/40 load their hook for a live switch in F10, so it still needs its packages.
+    const older = ['turing', 'ampere', 'ada'].includes(arch)
     for (const values of [{ frame_generator: 'fsr' }, { frame_generator: 'dlss', frame_generation: 'off' }]) {
       Object.assign(s.values, values)
       assert.deepEqual([...s.dlssFgStackState().missingIds], older ? ['streamline', ...expected] : [], arch)

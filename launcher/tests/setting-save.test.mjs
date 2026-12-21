@@ -12,7 +12,7 @@ const names = [
   'saveTitleSetting', 'formatChoiceLabel', 'settingValue', 'frameGenerationOptions', 'isNvidiaGpu', 'isIntelGpu', 'neuralRenderingGpu',
   'detectHardware', 'compactGpuName', 'getFieldDimState', 'renderTitleSettingRow', 'refreshSettings',
   'formatSliderReadout', 'selectedFrameGenProvider', 'frameGenProvider', 'launchHook', 'selectedLaunchHook', 'unlockerRelevant', 'warnNeuralRendering', 'neuralRenderingWarning',
-  'saveSegmentedSetting', 'setLaunchOptionValue',
+  'wantsUnlocker', 'saveSegmentedSetting', 'setLaunchOptionValue',
 ]
 const variables = ['TITLE_CASE']
 const launcherState = statements.find(node => ts.isClassDeclaration(node) && node.name.text === 'LauncherState')
@@ -186,10 +186,12 @@ test('manual multipliers and INT8 changes save only the effective unlocker and r
       saveConfig: async () => { writes.push({ ...launch }) }, refreshSettingsViewPreservingFocus() {},
     })
     const older = ['ampere', 'turing'].includes(arch)
+    // RTX 40 keeps the unlocker chosen at native 2x too, for a live switch in F10.
+    const keep = older || arch === 'ada'
     for (const value of ['2x', '3x', '4x', '2x']) {
       app.saveSegmentedSetting('frame_generation', value)
       const unlock = older || (arch === 'ada' && value !== '2x')
-      assert.equal(launch.useMfgUnlocker, unlock)
+      assert.equal(launch.useMfgUnlocker, keep)
       assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, !unlock)
       assert.equal(app.neuralRenderingWarning().includes('openNR'), unlock)
     }
@@ -197,27 +199,27 @@ test('manual multipliers and INT8 changes save only the effective unlocker and r
     assert.equal(app.getFieldDimState('dlssInt8').disabled, !older)
     assert.equal(app.getFieldDimState('ray_reconstruction').disabled, true)
     app.setLaunchOptionValue('dlssInt8', 'm-int8')
-    assert.equal(writes.at(-1).useMfgUnlocker, false)
+    assert.equal(writes.at(-1).useMfgUnlocker, arch === 'ada')
     assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, true)
     assert.equal(app.neuralRenderingWarning(), '')
     app.setLaunchOptionValue('dlssInt8', 'off')
-    assert.equal(writes.at(-1).useMfgUnlocker, older)
+    assert.equal(writes.at(-1).useMfgUnlocker, keep)
     app.saveSegmentedSetting('frame_generator', 'fsr')
     assert.equal(app.getFieldDimState('dlssInt8').disabled, true)
-    assert.equal(launch.useMfgUnlocker, older, 'FSR keeps the choice for the next switch to DLSS')
+    assert.equal(launch.useMfgUnlocker, keep, 'FSR keeps the choice for the next switch to DLSS')
     // With openNR on, the unlocker loads only for a saved DLSS choice.
     assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, true)
     app.values.neural_rendering = 'off'
-    assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, !older)
+    assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, !keep)
     app.values.neural_rendering = 'on'
     assert.equal(app.neuralRenderingWarning(), '')
     app.saveSegmentedSetting('frame_generator', 'dlss')
-    assert.equal(launch.useMfgUnlocker, older)
+    assert.equal(launch.useMfgUnlocker, keep)
     app.saveSegmentedSetting('frame_generation', 'default')
-    assert.equal(launch.useMfgUnlocker, older, 'RTX 20/30 stay ready while frame generation is off')
+    assert.equal(launch.useMfgUnlocker, keep, 'RTX 20/30 stay ready while frame generation is off')
     assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, true)
     app.values.neural_rendering = 'off'
-    assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, !older)
+    assert.equal(app.getFieldDimState('useMfgUnlocker').disabled, !keep)
     app.values.neural_rendering = 'on'
     assert.equal(app.neuralRenderingWarning(), '')
     launch.useMfgUnlocker = false
