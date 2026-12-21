@@ -294,7 +294,13 @@ fn reserve(dir: &Path, spawn: impl FnOnce(&str) -> Result<()>) -> Result<()> {
     Ok(())
 }
 
-pub fn restart(app: &AppHandle, exe: &Path) -> Result<()> {
+/// An older launcher that keeps its settings elsewhere cannot see our ticket and
+/// would refuse to open. It shares neither lock with us, so it starts normally.
+pub fn restart(app: &AppHandle, exe: &Path, ours: bool) -> Result<()> {
+    if !ours {
+        process::command(exe).spawn().with_context(|| format!("Relaunching {}", exe.display()))?;
+        return Ok(());
+    }
     reserve(&app.state::<Owner>().dir, |ticket| {
         process::command(exe)
             .arg(format!("{RESTART}{ticket}"))

@@ -14,6 +14,13 @@ use crate::{settings, shader_import};
 /// The identifier both launchers used.
 pub const SHARED: &str = "app.skuza.vodka";
 const CONFIG: &str = "launcher-config.json";
+/// The first release that keeps its settings and saves apart.
+const FIRST_SEPARATE: &str = "1.0.13";
+
+/// Whether this release uses the same folder as we do.
+pub fn separate(version: &str) -> bool {
+    !crate::updater::is_newer(version, FIRST_SEPARATE)
+}
 
 /// The folder to use now. If the copy cannot be completed, this start still
 /// uses the shared folder, so nothing is missing, and the next one tries again.
@@ -102,6 +109,13 @@ fn carry(from: &Path, to: &Path, whole: bool) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_releases_before_the_split_share_the_other_folder() {
+        for (version, own) in [("1.0.8", false), ("1.0.12", false), ("1.0.13", true), ("1.0.14", true), ("1.1.0", true)] {
+            assert_eq!(separate(version), own, "{version}");
+        }
+    }
 
     fn put(path: PathBuf, text: &str) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();

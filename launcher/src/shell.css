@@ -1856,6 +1856,16 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   border-color: color-mix(in srgb, var(--ok) 45%, transparent);
 }
 
+.stable-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #1f8a3b;
+  color: #fff;
+  font: 700 10px/1.5 var(--font-sans);
+  letter-spacing: .04em;
+  vertical-align: middle;
+}
 .version-picker {
   margin: auto;
   width: min(420px, 90vw);

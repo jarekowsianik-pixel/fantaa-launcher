@@ -4,6 +4,7 @@ import { setNotice } from './feedback'
 import { t } from './i18n'
 import { flushPendingWrites } from './pages/settings'
 import { el, formatBytes, isBusyProcess, tx } from './render'
+import { olderThan, stableBadge, stableVersion } from './stable'
 import { state } from './state'
 import { type UpdateInfo } from './types'
 import { esc } from './ui'
@@ -35,13 +36,14 @@ function updateMenu(): string {
   return `<button type="button" class="rail-update-btn" id="rail-update-btn" popovertarget="update-menu"
       aria-label="${tx('FANTAA version')}"></button>
     <div class="action-menu" popover id="update-menu" role="group" aria-label="${tx('FANTAA update')}">
-      <p>${tx('Installed v{0}', state.boot.appVersion)}</p>
+      <p>${tx('Installed v{0}', state.boot.appVersion)}${stableBadge(state.boot.appVersion)}</p>
       ${state.boot.platform?.updateMode === 'manual' ? `
       <p>${tx('Download {0} and extract it into a new folder.', state.boot.platform.archive)}</p>
       <button type="button" data-action="open-link" data-link="releases">${icons.download}${tx('Open releases')}</button>` : `
       <button type="button" data-action="review-update" id="menu-update" hidden></button>
       <button type="button" data-action="check-update" id="menu-check">${icons.refresh}${tx('Check for updates')}</button>
-      <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Other versions')}</button>
+      <button type="button" data-action="previous-versions" id="menu-versions">${icons.revert}${tx('Choose a version')}</button>
+      ${state.boot.appVersion === stableVersion() ? '' : `<button type="button" data-action="stable-version" id="menu-stable">${icons.check}${tx('Go to stable v{0}', stableVersion())}</button>`}
       <p role="status" id="update-result" hidden></p>`}
     </div>`
 }
@@ -74,7 +76,7 @@ function drawUpdateUi(): void {
     rail.classList.toggle('has-update', !!available && !state.updateInstalling)
     const label = state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
       : available ? t('Update v{0}', available.latestVersion) : state.boot.platform?.updateMode === 'manual' ? t('Updates') : t('Check for updates')
-    rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${esc(label)}</span>`
+    rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi>${stableBadge(version)}<span class="rail-update-label">${esc(label)}</span>`
     rail.title = `FANTAA v${version} · ${label}`
     rail.setAttribute('aria-label', rail.title)
   }
@@ -88,6 +90,8 @@ function drawUpdateUi(): void {
   if (check) check.setAttribute('aria-disabled', String(state.updateChecking || state.updateInstalling))
   const versions = el<HTMLButtonElement>('menu-versions')
   if (versions) versions.disabled = updateBusy()
+  const stable = el<HTMLButtonElement>('menu-stable')
+  if (stable) stable.disabled = updateBusy()
   const progress = el('update-progress')
   if (progress) {
     progress.hidden = !state.updateInstalling
@@ -229,14 +233,14 @@ function updateLocksClose(): boolean {
 
 // Fetch only on request. Keep the selected tag local to this dialog, separate
 // from the latest-version banner and any in-flight startup update check.
-async function showPreviousVersions(): Promise<void> {
+async function showPreviousVersions(wanted?: string): Promise<void> {
   if (state.boot?.platform?.updateMode === 'manual') return
   if (updateBusy() || document.querySelector('dialog.version-picker')) return
   const dialog = document.createElement('dialog')
   dialog.className = 'version-picker'
   dialog.setAttribute('aria-labelledby', 'version-title')
   dialog.innerHTML = `
-    <h2 id="version-title">${tx('Previous versions')}</h2>
+    <h2 id="version-title">${tx('Choose a version')}</h2>
     <p role="status">${tx('Loading versions…')}</p>
     <div class="select-wrap" hidden>
       <select class="select-native" aria-label="${tx('Choose a version')}"></select>
@@ -244,7 +248,7 @@ async function showPreviousVersions(): Promise<void> {
     </div>
     <div class="version-actions">
       <button class="btn" type="button" autofocus>${tx('Cancel')}</button>
-      <button class="btn primary" type="button" hidden disabled>${tx('Roll back')}</button>
+      <button class="btn primary" type="button" hidden disabled>${tx('Install')}</button>
     </div>`
   const title = dialog.querySelector('h2')!
   const status = dialog.querySelector('p')!
@@ -264,9 +268,12 @@ async function showPreviousVersions(): Promise<void> {
     }
     status.textContent = t('Choose a version')
     picker.add(new Option(t('Choose a version'), '', true, true))
+    const installed = state.boot?.appVersion
+    const newest = installed && !olderThan(installed, versions[0].latestVersion) ? '' : versions[0].latestVersion
     for (const { latestVersion, assetSize } of versions) {
       const size = assetSize ? ' · ' + formatBytes(assetSize) : ''
-      const option = new Option('v' + latestVersion + size, latestVersion)
+      const marks = [latestVersion === stableVersion() ? t('STABLE') : '', latestVersion === newest ? t('Latest') : ''].filter(Boolean)
+      const option = new Option(['v' + latestVersion + size, ...marks].join(' · '), latestVersion)
       option.dir = 'ltr'
       picker.add(option)
     }
@@ -278,6 +285,10 @@ async function showPreviousVersions(): Promise<void> {
       if (!versions.some(v => v.latestVersion === version)) return
       title.textContent = t('Install FANTAA v{0}?', version)
       status.textContent = t('This replaces FANTAA and its launcher. Your game and saves stay in place. Older versions may ignore newer settings.')
+      // Releases before 1.0.13 kept settings and saves in a folder shared with VODKA.
+      if (installed && olderThan(version, '1.0.13') && !olderThan(installed, '1.0.13')) {
+        status.textContent += ' ' + t('Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.')
+      }
       picker.parentElement!.hidden = true
       next.textContent = t('Install and restart')
       cancel.focus()
@@ -287,6 +298,11 @@ async function showPreviousVersions(): Promise<void> {
         dialog.close()
         void installUpdate('v' + version)
       }
+    }
+    if (wanted && versions.some(v => v.latestVersion === wanted)) {
+      picker.value = wanted
+      next.disabled = false
+      next.click()
     }
   } catch {
     status.textContent = t('Could not load previous versions. Check your connection and try again.')

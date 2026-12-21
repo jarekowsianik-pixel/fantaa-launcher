@@ -7,7 +7,7 @@ import { t } from '../src/i18n.ts'
 import { runtimePlan } from '../src/runtimePlan.ts'
 
 const names = [
-  'tx', 'esc', 'larpRootDir', 'openRuntimeFolder', 'updateMenu', 'checkForUpdates', 'showPreviousVersions',
+  'tx', 'esc', 'larpRootDir', 'openRuntimeFolder', 'updateMenu', 'stableBadge', 'stableVersion', 'checkForUpdates', 'showPreviousVersions',
   'installUpdate', 'runRunnerAction', 'runnerBlocked', 'editRunner', 'commitRunner', 'restoreRunnerField',
   'requiredSetupFailure', 'syncRunnerControls', 'firstRunReady', 'launchProcess', 'changedSettings', 'resetOverrides',
   'resetSetting', 'resetActiveSettingsTab', 'refreshPcChecks', 'saveConfig', 'settingValue', 'reviewLauncherImport',
@@ -73,6 +73,12 @@ test('manual releases exclude updater calls and Agility even with a stale catalo
   assert.deepEqual([...plan.recommended, ...plan.optional].map(pkg => pkg.id), ['sdl'])
   s.boot.platform.updateMode = 'automatic'
   assert.match(s.updateMenu(), /check-update[^]*previous-versions/)
+  s.boot.appVersion = '1.0.13'
+  assert.match(s.updateMenu(), /data-action="stable-version"/)
+  assert.doesNotMatch(s.updateMenu(), /stable-badge/)
+  s.boot.appVersion = s.stableVersion()
+  assert.match(s.updateMenu(), /stable-badge/)
+  assert.doesNotMatch(s.updateMenu(), /data-action="stable-version"/)
   assert.deepEqual(runtimePlan(catalog, undefined, {}).recommended, catalog)
 })
 

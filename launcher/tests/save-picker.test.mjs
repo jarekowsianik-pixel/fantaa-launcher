@@ -7,7 +7,7 @@ import { launcherScript, statements } from './launcher-source.mjs'
 
 // Exercise the launcher handlers with deferred IPC and no native dialogs or file access.
 const names = ['clearSaveSourcesNotice', 'redrawSaves', 'saveError', 'saveReason', 'backupRow', 'saveDate', 'slotCount', 'saveChangesBlocked', 'changeSaves',
-  'rememberBackup', 'importSaveSource', 'isBusyProcess', 'refreshSetup', 'refreshPcChecks', 'refreshSaveSources', 'renderSaves', 'setNotice', 'runAction', 'runSaveAction', 'changePath', 'savePath']
+  'rememberBackup', 'importSaveSource', 'importConsoleSaves', 'isBusyProcess', 'refreshSetup', 'refreshPcChecks', 'refreshSaveSources', 'renderSaves', 'setNotice', 'runAction', 'runSaveAction', 'changePath', 'savePath']
 const handlers = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
 assert.equal(handlers.length, names.length)
 const script = new Script(launcherScript(handlers.map(node => node.getText().replace(/^export /, '')).join('\n')), { filename: 'launcher:save-picker' })
@@ -34,7 +34,9 @@ function fixture() {
     listSaveBackups: async () => state.backups ?? [],
     findSaves: (dataDir, extra) => state.invoke('find_saves', { dataDir, extra }),
     previewSaveImport: (dataDir, source) => state.invoke('preview_save_import', { dataDir, source }),
-    confirmSaveImport: async preview => { state.confirmed = preview; return true },
+    confirmSaveImport: async (preview, from) => { state.confirmed = preview; state.shownSource = from; return true },
+    prepareConsoleSaves: source => state.invoke('prepare_console_saves', { source }),
+    discardConsoleSaves: async () => { state.discarded = (state.discarded ?? 0) + 1 },
     importSaves: (preview, label) => state.invoke('import_save_slots', { preview, label }),
     confirmSaveRestore: async () => true,
     restoreSaves: (dataDir, backupId) => state.invoke('restore_saves', { dataDir, backupId }),
@@ -50,6 +52,55 @@ function fixture() {
   state.renderPane()
   return state
 }
+
+test('a console save is converted, reviewed under its own name, imported and always cleaned up', async () => {
+  const s = fixture()
+  assert.match(s.html, /data-action="saves-console-file" data-destination="A"/)
+  const pick = async (path, action = 'saves-console-file') => {
+    s.pick = path
+    const done = s.runAction(action, { dataset: { destination: 'A' } })
+    await tick()
+    return done && { done, request: s.requests.at(-1) }
+  }
+  const first = await pick('ps5.zip')
+  assert.equal(first.request.command, 'prepare_console_saves')
+  assert.equal(first.request.args.source, 'ps5.zip')
+  assert.match(s.html, /Reading console saves…/)
+  assert.match(s.html, /data-action="saves-console-file" data-destination="A" disabled/)
+  first.request.resolve({ label: 'PS5', dataDir: 'temp', slots: 2, newest: 5, skipped: ['SARC0003'] })
+  await tick()
+  const preview = s.requests.at(-1)
+  assert.deepEqual({ ...preview.args }, { dataDir: 'A', source: 'temp' })
+  assert.equal(s.discarded, undefined)
+  const plan = { source: 'temp' }
+  preview.resolve(plan)
+  await tick()
+  assert.equal(s.shownSource, 'ps5.zip')
+  const change = s.requests.at(-1)
+  assert.equal(change.command, 'import_save_slots')
+  assert.equal(change.args.preview, plan)
+  assert.equal(change.args.label, 'PS5')
+  change.resolve({ slots: 2, files: 8, backupId: 'before', message: 'done' })
+  await first.done
+  assert.equal(s.discarded, 1)
+  assert.equal(s.saveUndo.backupId, 'before')
+  assert.match(s.notice.text, /Console saves imported.*Damaged saves left out/)
+
+  const bad = await pick('folder', 'saves-console-folder')
+  bad.request.reject('still encrypted')
+  await bad.done
+  assert.equal(s.discarded, 2)
+  assert.equal(s.notice.text, 'still encrypted')
+  assert.equal(s.setupBusy, null)
+
+  // A data folder change while converting must not import into the new folder.
+  const stale = await pick('late.zip')
+  s.config.paths.dataDir = 'B'
+  stale.request.resolve({ label: 'Xbox', dataDir: 'temp', slots: 1, newest: 1, skipped: [] })
+  await stale.done
+  assert.notEqual(s.requests.at(-1).command, 'import_save_slots')
+  assert.equal(s.discarded, 3)
+})
 
 async function browse(s, path) {
   s.pick = path

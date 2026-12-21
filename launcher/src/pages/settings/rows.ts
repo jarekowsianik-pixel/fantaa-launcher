@@ -10,6 +10,7 @@ import {
 } from '../../palette'
 import { isNvidiaGpu, renderFieldByKey, renderLaunchFieldRow, renderPathSettingRow, tx } from '../../render'
 import { renderUiScaleControl } from '../../scale'
+import { stableBadge } from '../../stable'
 import { state } from '../../state'
 import { esc } from '../../ui'
 import { renderKeybindsTab } from '../keybinds'
@@ -139,11 +140,11 @@ export function renderSection(section: Section, filtering: boolean): string {
         (state.boot?.platform?.runnerChoices.length ? renderPins() : '')
     case 'version':
       return filtering ? '' : `<div class="version-view">
-        <h2>${tx('Installed v{0}', state.boot.appVersion)}</h2>
+        <h2>${tx('Installed v{0}', state.boot.appVersion)}${stableBadge(state.boot.appVersion)}</h2>
         ${state.boot.platform?.updateMode === 'manual'
           ? `<button class="btn" data-action="open-link" data-link="releases">${icons.download}${tx('Open releases')}</button>`
           : `<button class="btn" data-action="check-update">${icons.refresh}${tx('Check for updates')}</button>
-            <button class="btn" data-action="previous-versions">${icons.revert}${tx('Other versions')}</button>`}
+            <button class="btn" data-action="previous-versions">${icons.revert}${tx('Choose a version')}</button>`}
       </div>`
     case 'experimental': {
       const count = experimentalOverrides().length

@@ -4,6 +4,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset, resetExperimental, undoGraphicsPreset } from './graphics-presets'
 import { clearTrimUndo, handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
+import { stableVersion } from './stable'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -941,11 +942,16 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'saves-restore':
     case 'saves-open':
     case 'saves-browse':
+    case 'saves-console-file':
+    case 'saves-console-folder':
     case 'saves-import':
       await runSaveAction(name, triggerBtn)
       break
     case 'previous-versions':
       await showPreviousVersions()
+      break
+    case 'stable-version':
+      await showPreviousVersions(stableVersion())
       break
     case 'check-update':
       await checkForUpdates(true)
@@ -1095,7 +1101,7 @@ function mountShell(): void {
     }
   }
   app.onkeydown = event => {
-    if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"]')) guardRepeat(event)
+    if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"], [data-action="stable-version"]')) guardRepeat(event)
   }
 }
 

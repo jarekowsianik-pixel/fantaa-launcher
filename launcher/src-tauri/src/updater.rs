@@ -932,7 +932,7 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, versio
             0,
             None,
         );
-        restart_with_clean_pack(&install_dir, &shaders, || crate::instance::restart(app, exe))
+        restart_with_clean_pack(&install_dir, &shaders, || crate::instance::restart(app, exe, crate::own_folder::separate(&info.latest_version)))
     })?;
     drop(transaction);
     app.exit(0);

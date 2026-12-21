@@ -602,6 +602,8 @@ try {
     $nis = [IO.File]::ReadAllText((Join-Path $payload 'licenses/NIS-LICENSE.txt'))
     $nis = $nis -replace '(?m)^// ?', ''
     [IO.File]::AppendAllText($notices, "`r`n`r`nNVIDIA Image Scaling (NIS)`r`n`r`n$nis")
+    $consoleSaves = [IO.File]::ReadAllText((Join-Path $repo 'third-party\save-to-anything\LICENSE'))
+    [IO.File]::AppendAllText($notices, "`r`n`r`nSave to Anything (console save import)`r`n`r`n$consoleSaves")
     if ($shaderFiles.Contains("nvidia-od/$shadowName")) {
         New-Item -ItemType Directory -Path (Join-Path $payload 'shader-replace\nvidia-od') | Out-Null
     }

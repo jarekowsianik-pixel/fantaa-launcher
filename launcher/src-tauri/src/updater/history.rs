@@ -14,8 +14,8 @@ fn rollback_version(tag: &str) -> Result<SemVer> {
     let version = stable(tag).context("Choose a stable release tag such as v0.6.2")?;
     ensure!(
         version >= parse_semver(FIRST_PAIRED_BUILD).unwrap()
-            && version < parse_semver(CURRENT_VERSION).context("Invalid launcher version")?,
-        "Choose an older FANTAA release from v{FIRST_PAIRED_BUILD} onward"
+            && version != parse_semver(CURRENT_VERSION).context("Invalid launcher version")?,
+        "Choose another FANTAA release from v{FIRST_PAIRED_BUILD} onward"
     );
     Ok(version)
 }
@@ -207,8 +207,47 @@ fn list(source: Source) -> Result<Vec<UpdateInfo>> {
     Ok(eligible(source, fetch(source, suffix)?))
 }
 
+/// Every other release this launcher can install, newest first.
 pub fn previous_releases() -> Result<Vec<UpdateInfo>> {
-    list(Source::GitHub).context("Could not list releases")
+    list(Source::GitHub)
+        .or_else(|api| list_from_feed().map_err(|feed| anyhow!("{api:#}. Release feed: {feed:#}")))
+        .context("Could not list releases")
+}
+
+/// GitHub's release feed has no request limit but names only the ten newest
+/// releases. Sizes and addresses are resolved when one is installed.
+fn list_from_feed() -> Result<Vec<UpdateInfo>> {
+    let client = http_client(Duration::from_secs(20))?;
+    let response = client.get(format!("{}.atom", Source::GitHub.page())).send()?;
+    ensure!(response.status().is_success(), "GitHub returned HTTP {}", response.status());
+    Ok(feed_versions(&response_text(response, 8 * 1024 * 1024)?))
+}
+
+fn feed_versions(feed: &str) -> Vec<UpdateInfo> {
+    let link = format!("href=\"{}/tag/", Source::GitHub.page());
+    let tags: std::collections::BTreeMap<_, _> = feed
+        .split(link.as_str())
+        .skip(1)
+        .filter_map(|rest| {
+            let tag = rest.split('"').next()?;
+            Some((rollback_version(tag).ok()?, tag))
+        })
+        .collect();
+    tags.into_values()
+        .rev()
+        .map(|tag| UpdateInfo {
+            current_version: CURRENT_VERSION.to_owned(),
+            update_available: is_newer(CURRENT_VERSION, tag),
+            latest_version: tag[1..].to_owned(),
+            release_name: tag.to_owned(),
+            release_url: format!("{}/tag/{tag}", Source::GitHub.page()),
+            notes: String::new(),
+            asset_url: None,
+            asset_size: None,
+            checksums_url: None,
+            source: Source::GitHub.name().to_owned(),
+        })
+        .collect()
 }
 
 // The checksum authenticates the ZIP against the release metadata. Check the
@@ -304,12 +343,13 @@ mod tests {
             "v0.5.0+local",
             "v0.5.1-beta",
             "v0.4.14",
-            "v999.0.0",
             &format!("v{CURRENT_VERSION}"),
         ] {
             assert!(rollback_version(tag).is_err(), "{tag}");
         }
         assert!(rollback_version("v0.4.15").is_ok());
+        // Somebody who went back can choose any newer release, not only the latest.
+        assert!(rollback_version("v999.0.0").is_ok());
     }
 
     #[test]
@@ -400,6 +440,32 @@ mod tests {
         ] {
             assert_eq!(tag(other.clone()), None, "{other}");
         }
+    }
+
+    #[test]
+    fn the_release_feed_lists_other_stable_releases_of_this_repository() {
+        let page = Source::GitHub.page();
+        let link = |url: &str| format!("<link rel=\"alternate\" href=\"{url}\"/>\n");
+        let feed = [
+            link(&page),
+            link(&format!("{page}/tag/v1.0.9")),
+            link(&format!("{page}/tag/v1.0.11")),
+            link(&format!("{page}/tag/v1.0.9")),
+            link(&format!("{page}/tag/v1.0.12-rc.1")),
+            link(&format!("{page}/tag/v{CURRENT_VERSION}")),
+            link("https://github.com/someone/else/releases/tag/v1.0.10"),
+        ]
+        .concat();
+        let found: Vec<_> = feed_versions(&feed).into_iter().map(|i| i.latest_version).collect();
+        assert_eq!(found, ["1.0.11", "1.0.9"]);
+    }
+
+    #[test]
+    #[ignore = "Live read-only request to GitHub"]
+    fn the_live_release_feed_can_be_listed() {
+        let found: Vec<_> = list_from_feed().unwrap().into_iter().map(|i| i.latest_version).collect();
+        println!("{found:?}");
+        assert!(found.contains(&"1.0.8".to_owned()));
     }
 
     #[test]

@@ -51,6 +51,22 @@ export const findSaves = (dataDir: string, extra: string | null = null) =>
 export const previewSaveImport = (dataDir: string, source: string) =>
   invoke<ImportPreview>('preview_save_import', { dataDir, source })
 
+export interface ConsoleSaves {
+  /** Where the saves come from: PS5, Xbox or both. */
+  label: string
+  dataDir: string
+  slots: number
+  newest: number | null
+  /** Story slots without a single undamaged copy. */
+  skipped: string[]
+}
+
+/** Converts a PS5 or Xbox export to a temporary data folder, kept until it is discarded. */
+export const prepareConsoleSaves = (source: string) =>
+  invoke<ConsoleSaves>('prepare_console_saves', { source })
+
+export const discardConsoleSaves = () => invoke<void>('discard_console_saves')
+
 /** Pass the confirmed preview unchanged. A changed comparison requires another review. */
 export const importSaves = (preview: ImportPreview, label: string | null = null) =>
   invoke<ImportResult>('import_save_slots', { preview, label })

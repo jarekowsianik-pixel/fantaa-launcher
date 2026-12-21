@@ -73,6 +73,21 @@ pub(crate) async fn preview_save_import(
     read(move || preview(&source, &data_dir)).await
 }
 
+/// Convert a PS5 or Xbox export to a temporary data folder for the import above.
+#[tauri::command]
+pub(crate) async fn prepare_console_saves(source: PathBuf) -> Reply<console::ConsoleSaves> {
+    read(move || console::prepare(&source)).await
+}
+
+#[tauri::command]
+pub(crate) async fn discard_console_saves() -> Reply<()> {
+    read(|| {
+        console::discard();
+        Ok(())
+    })
+    .await
+}
+
 #[tauri::command]
 pub(crate) async fn import_save_slots(
     state: State<'_, Launcher>,

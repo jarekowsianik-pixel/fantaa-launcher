@@ -1,6 +1,6 @@
 import {
-  backupSaves, currentSaves, findSaves, importSaves, listSaveBackups,
-  openSavesFolder, previewSaveImport, restoreSaves, type ImportResult, type SaveBackup,
+  backupSaves, currentSaves, discardConsoleSaves, findSaves, importSaves, listSaveBackups,
+  openSavesFolder, prepareConsoleSaves, previewSaveImport, restoreSaves, type ImportResult, type SaveBackup,
 } from '../api/saves'
 import { backendText } from '../backend-text'
 import { icons } from '../controls'
@@ -145,6 +145,7 @@ function renderSaves(): string {
     </article>`
   }).join('')
   const busy = state.setupBusy === 'saves-preview' ? tx('Checking…')
+    : state.setupBusy === 'saves-console' ? tx('Reading console saves…')
     : state.setupBusy === 'saves-import' ? tx('Importing saves…')
     : state.setupBusy === 'saves-backup' ? tx('Backing up saves…')
     : state.setupBusy === 'saves-restore' ? tx('Restoring saves…') : ''
@@ -175,6 +176,7 @@ function renderSaves(): string {
         : overview?.backupsError ? saveError(overview.backupsError)
         : `<p class="save-empty">${backups ? tx('No backups yet.') : tx('Loading backups…')}</p>`}
     </section>
+    <div class="save-sources">
     <section class="side-card" aria-labelledby="save-source-heading">
       <h2 id="save-source-heading">${tx('Import from another install')}</h2>
       <p>${tx('Your current saves are backed up first.')}</p>
@@ -182,6 +184,19 @@ function renderSaves(): string {
         : `<p>${state.saveSources === null ? tx('Looking for saves…') : tx('No other saves found. Pick a folder to search another location.')}</p>`)}
       <button type="button" class="btn" id="saves-browse" data-action="saves-browse"${state.setupBusy ? ' disabled' : ''}>${icons.folder}<span>${tx('Pick folder')}</span></button>
     </section>
+    <section class="side-card" aria-labelledby="save-console-heading">
+      <h2 id="save-console-heading">${tx('Import from a console')}</h2>
+      <p>${tx('Bring your story progress from a PS5 or an Xbox Series X|S.')}</p>
+      <ul>
+        <li>${tx('PS5: export the save decrypted, for example with Export All Decrypted in Garlic Save Manager, and pick the zip.')}</li>
+        <li>${tx('Xbox: pick a backup zip of your Xbox cloud saves, for example one made with Save to Anything.')}</li>
+      </ul>
+      <div class="save-console-actions">
+        <button type="button" class="btn primary" id="saves-console-file" data-action="saves-console-file" ${destination}${disabled}>${icons.download}<span>${tx('Pick file')}</span></button>
+        <button type="button" class="btn" id="saves-console-folder" data-action="saves-console-folder" ${destination}${disabled}>${icons.folder}<span>${tx('Pick folder')}</span></button>
+      </div>
+    </section>
+    </div>
     </div>`
 }
 
@@ -192,7 +207,7 @@ const savesPage: Page = {
     if (document.activeElement?.id === 'saves-heading') document.activeElement.scrollIntoView({ block: 'start' })
   },
   update() {
-    for (const button of document.querySelectorAll<HTMLButtonElement>('.saves-page [data-action="saves-import"], .saves-page [data-action="saves-restore"]')) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.saves-page [data-action="saves-import"], .saves-page [data-action="saves-restore"], .saves-page [data-action^="saves-console"]')) {
       button.disabled = saveChangesBlocked()
     }
     const backup = el<HTMLButtonElement>('saves-backup')
@@ -221,7 +236,7 @@ function rememberBackup(dataDir: string, backupId: string | null): void {
 }
 
 // Also used by first run. Never commit a preview after a path change or a cancelled dialog.
-async function importSaveSource(src: SaveSource): Promise<ImportResult | null> {
+async function importSaveSource(src: SaveSource, from?: string): Promise<ImportResult | null> {
   const dataDir = state.config.paths.dataDir
   const tab = state.tab
   if (!dataDir || src.dataDir === dataDir || saveChangesBlocked()) return null
@@ -230,7 +245,7 @@ async function importSaveSource(src: SaveSource): Promise<ImportResult | null> {
   try {
     return await changeSaves('saves-preview', async () => {
       const preview = await previewSaveImport(dataDir, src.dataDir)
-      if (!active() || !await confirmSaveImport(preview)) return null
+      if (!active() || !await confirmSaveImport(preview, from)) return null
       if (!active() || isBusyProcess() || state.updateInstalling || state.runtimeBusy) return null
       state.setupBusy = 'saves-import'
       // Update the existing live region after the confirmation dialog closes.
@@ -249,6 +264,28 @@ async function importSaveSource(src: SaveSource): Promise<ImportResult | null> {
       redrawSaves()
     }
     return null
+  }
+}
+
+// The console's files are converted first. From there on it is an ordinary import.
+async function importConsoleSaves(dataDir: string, directory: boolean): Promise<void> {
+  const chosen = await open({
+    title: t('Select a console save'), directory, multiple: false,
+    // Saves copied from a console have no file extension.
+    ...(directory ? {} : { filters: [{ name: '*.*', extensions: ['*'] }, { name: 'ZIP', extensions: ['zip'] }] }),
+  })
+  const active = () => dataDir === state.config.paths.dataDir && state.tab === 'Saves'
+  if (typeof chosen !== 'string' || !active() || saveChangesBlocked()) return
+  try {
+    const saves = await changeSaves('saves-console', () => prepareConsoleSaves(chosen))
+    if (!active()) return
+    const result = await importSaveSource({ ...saves, newest: saves.newest ?? 0 }, chosen)
+    if (!result) return
+    const notes = [t('Console saves imported: {0}', slotCount(result.slots))]
+    if (saves.skipped.length) notes.push(t('Damaged saves left out: {0}', saves.skipped.join(', ')))
+    setNotice(notes.join(' · '), saves.skipped.length > 0)
+  } finally {
+    await discardConsoleSaves()
   }
 }
 
@@ -273,7 +310,9 @@ async function runSaveAction(name: string, triggerBtn?: HTMLButtonElement): Prom
     if (backup && !entry) return
     if (name === 'saves-open') return await openSavesFolder(dataDir, backup ?? null)
     if (saveChangesBlocked()) return
-    if (name === 'saves-import') {
+    if (name === 'saves-console-file' || name === 'saves-console-folder') {
+      await importConsoleSaves(dataDir, name === 'saves-console-folder')
+    } else if (name === 'saves-import') {
       const src = state.saveSources?.find(s => s.dataDir === source)
       if (src) await importSaveSource(src)
     } else if (name === 'saves-backup') {
@@ -298,4 +337,4 @@ async function runSaveAction(name: string, triggerBtn?: HTMLButtonElement): Prom
   }
 }
 
-export { importSaveSource, refreshSaveSources, runSaveAction, savesPage }
+export { importConsoleSaves, importSaveSource, refreshSaveSources, runSaveAction, savesPage }

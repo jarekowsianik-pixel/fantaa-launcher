@@ -13,6 +13,22 @@
   font-size: 13px;
   color: var(--fg-muted);
 }
+.saves-page .save-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.saves-page .save-sources ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.saves-page .save-console-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .save-path {
   font-family: var(--font-mono);
   font-size: 12px;

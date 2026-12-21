@@ -7,11 +7,11 @@ import { launcherScript, statements } from './launcher-source.mjs'
 
 // Run the actual event handlers without booting Tauri, making network calls,
 // opening native dialogs, or starting a process. Replace only their host APIs.
-const names = ['drawUpdateUi', 'showCheckResult', 'releaseSummary', 'showUpdate', 'dismissUpdate', 'guardRepeat', 'updateBusy', 'showPreviousVersions', 'installUpdate', 'isBusyProcess', 'checkForUpdates', 'updateLocksClose',
+const names = ['stableVersion', 'stableBadge', 'olderThan', 'drawUpdateUi', 'showCheckResult', 'releaseSummary', 'showUpdate', 'dismissUpdate', 'guardRepeat', 'updateBusy', 'showPreviousVersions', 'installUpdate', 'isBusyProcess', 'checkForUpdates', 'updateLocksClose',
   'setUpdateEditingLocked', 'pickPath', 'changePath', 'savePath', 'flushPendingWrites', 'saveConfig', 'reportSaveFailure']
 const handlers = statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text))
 assert.equal(handlers.length, names.length)
-const script = new Script(launcherScript("const laterKey = 'vodka.updateLater'\n" + handlers.map(node => node.getText()).join('\n')), { filename: 'launcher:updater' })
+const script = new Script(launcherScript("const laterKey = 'vodka.updateLater'\n" + handlers.map(node => node.getText().replace(/^export /, '')).join('\n')), { filename: 'launcher:updater' })
 const releases = [{ latestVersion: '0.6.2', assetSize: 123 }, { latestVersion: '0.5.5' }]
 const core = 'F:\\fixture\\vodka.exe'
 
@@ -101,6 +101,41 @@ test('closing before a deferred reply leaves a fresh picker untouched', async ()
   const again = await open(s)
   assert.equal(again.picker.value, '')
   assert.equal(again.next.disabled, true)
+})
+
+test('versions are marked, a newer one can be chosen and going back past the folder split warns about saves', async () => {
+  const list = ['1.0.14', '1.0.13', '1.0.9', '1.0.8'].map(latestVersion => ({ latestVersion }))
+  const s = fixture()
+  s.boot = { appVersion: '1.0.10' }
+  let dialog = await open(s, list)
+  assert.deepEqual(dialog.picker.options.map(o => o.text), ['Choose a version', 'v1.0.14 · Latest', 'v1.0.13', 'v1.0.9', 'v1.0.8 · STABLE'])
+  dialog.picker.choose('1.0.13')
+  dialog.next.click()
+  assert.doesNotMatch(dialog.status.textContent, /old settings folder/)
+  dialog.next.click()
+  await tick()
+  assert.equal(s.requests.at(-1).args.version, 'v1.0.13')
+
+  const newest = fixture()
+  newest.boot = { appVersion: '1.0.15' }
+  dialog = await open(newest, list)
+  assert.doesNotMatch(dialog.picker.options.map(o => o.text).join(), /Latest/)
+  dialog.picker.choose('1.0.13')
+  dialog.next.click()
+  assert.doesNotMatch(dialog.status.textContent, /old settings folder/)
+  dialog.cancel.click()
+
+  // The shortcut skips the list but never the confirmation.
+  const ready = newest.showPreviousVersions(newest.stableVersion())
+  newest.requests.at(-1).resolve(list)
+  await ready
+  dialog = newest.dialog
+  assert.match(dialog.title.textContent, /v1\.0\.8/)
+  assert.match(dialog.status.textContent, /old settings folder/)
+  assert.equal(newest.updateInstalling, false)
+  dialog.next.click()
+  await tick()
+  assert.equal(newest.requests.at(-1).args.version, 'v1.0.8')
 })
 
 test('approval pins the selected tag across a concurrent latest check and waits for save completion', async () => {

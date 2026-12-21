@@ -90,6 +90,10 @@ pub(crate) fn existing_subdir(dir: &Path, name: &str) -> Option<PathBuf> {
 pub(crate) fn save_candidates() -> Vec<(PathBuf, String)> {
     use std::fs;
     let mut candidates: Vec<(PathBuf, String)> = Vec::new();
+    // The VODKA launcher, and FANTAA itself before it had a folder of its own.
+    if let Some(roaming) = std::env::var_os("APPDATA").map(PathBuf::from) {
+        candidates.push((roaming.join(crate::own_folder::SHARED).join("data"), "VODKA".into()));
+    }
     if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
         candidates.push((local.join("larp").join("data"), "LarpCity (AppData)".into()));
         for entry in fs::read_dir(&local).into_iter().flatten().flatten() {
