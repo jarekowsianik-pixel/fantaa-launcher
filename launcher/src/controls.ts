@@ -101,7 +101,7 @@ export const launchFields: LaunchFieldMeta[] = [
   {
     key: 'perfOverlay',
     label: 'Performance overlay',
-    description: 'Press F9 to cycle through the compact overlay, the full overlay with a frame time graph, and Off.',
+    description: 'Show the performance overlay when the game starts.',
     control: 'toggle',
   },
   {
@@ -162,7 +162,13 @@ export const launchFields: LaunchFieldMeta[] = [
   },
   {
     key: 'ultrawide',
-    label: 'Ultrawide',
+    label: 'Ultrawide options (uw-options.ini)',
+    description: 'Native display size with FOV/HUD options from uw-options.ini. Applies with Resolution set to Auto.',
+    control: 'toggle',
+  },
+  {
+    key: 'noLetterbox',
+    label: 'Remove letterboxing',
     description: '',
     control: 'toggle',
   },
@@ -294,18 +300,18 @@ export const launchFields: LaunchFieldMeta[] = [
   {
     key: 'streamBudget',
     label: 'Stream Budget',
-    description: "Caps texture streaming memory in MB. Leave blank for best quality.",
+    description: "Caps texture streaming memory in MB (minimum 512, e.g. 4096 for 4 GB). Leave blank for best quality.",
     control: 'integer',
-    min: 1,
+    min: 512,
     placeholder: 'Default',
     unit: 'MB',
   },
   {
     key: 'cardBudget',
     label: 'VRAM limit',
-    description: '',
+    description: 'VRAM budget cap in MB (minimum 512, e.g. 8192 for 8 GB). Leave blank for Default.',
     control: 'integer',
-    min: 1,
+    min: 512,
     placeholder: 'Default',
     unit: 'MB',
   },
@@ -324,7 +330,7 @@ export const launchFields: LaunchFieldMeta[] = [
     description: '',
     control: 'integer',
     min: 0,
-    placeholder: '256',
+    placeholder: '16',
     unit: 'GB',
   },
   {
@@ -415,6 +421,9 @@ export const keybindGroups: KeybindGroupMeta[] = [
       { key: 'Handbrake', label: 'Handbrake', pad: 'Car A', description: 'Car handbrake while driving; Space stays Jump on foot and boats.' },
       { key: 'AircraftYawLeft', label: 'Aircraft yaw left', pad: 'Air X', description: 'Rudder yaw left while flying planes, helicopters, or blimps (Q by default).' },
       { key: 'AircraftYawRight', label: 'Aircraft yaw right', pad: 'Air B', description: 'Rudder yaw right while flying planes, helicopters, or blimps (E by default).' },
+      { key: 'AircraftRollLeft', label: 'Aircraft Roll Left', pad: 'LS Left', description: 'Pilot-only bank left. Bind both roll directions to replace the shared movement axis in flight.' },
+      { key: 'AircraftRollRight', label: 'Aircraft Roll Right', pad: 'LS Right', description: 'Pilot-only bank right. Unbound keeps the shared movement axis; walking and driving never change.' },
+      { key: 'AircraftFire', label: 'Aircraft Fire Override', pad: 'Air RB', description: 'Pilot-only weapon fire (RB), independent of yaw keys. None keeps the original fire mapping.' },
       { key: 'AircraftPitchForward', label: 'Aircraft pitch forward', pad: 'LS Up', description: 'Lower the nose. Bind both pitch directions to use forward/back for throttle.' },
       { key: 'AircraftPitchBack', label: 'Aircraft pitch back', pad: 'LS Down', description: 'Raise the nose. Clear either pitch direction to restore forward/back for pitch.' },
       { key: 'AircraftGear', label: 'Landing gear', pad: 'LS', description: 'Toggle landing gear while piloting. This key takes priority over Quick Throw.' },
@@ -478,14 +487,18 @@ export const graphicsTabFields: string[] = [
   'hdr_black_level',
   'hdr_brightness',
   'hdr_paper_white',
+  'aspectRatio',
   'resolution',
   'ultrawide',
+  'noLetterbox',
   'allowTearing',
   'vsync',
   'frame_rate',
+  'frame_pacing',
   'gamma',
   'perfOverlay',
   'panel_scale',
+  'panel_key',
   'perf_alerts',
   'hidePipelineBanner',
 ]
@@ -508,6 +521,7 @@ export const stickFields: string[] = [
 export const postfxFields: string[] = [
   'motion_blur',
   'depth_of_field',
+  'color_filter',
   'vignette',
   'aim_vignette',
   'dark_edges',
@@ -519,13 +533,24 @@ export const postfxFields: string[] = [
 /** World detail & population: lower to cut CPU load in the city (applied live). */
 export const worldFields: string[] = ['texture_detail', 'draw_scale', 'crowd_density', 'traffic_density']
 
-/** Dedicated Upscaling & Frame Gen tab fields. */
+export const neuralRenderingFields = [
+  'neural_rendering',
+  'neural_rendering_scale',
+  'neural_rendering_passes',
+  'neural_rendering_style',
+  'neural_rendering_strength',
+  'neural_rendering_detail',
+  'neural_rendering_local_tone',
+  'neural_rendering_skin_detail',
+  'neural_rendering_auto_mask',
+  'neural_rendering_preset',
+]
+
 export const upscalingTabFields: string[] = [
   'upscaler',
   'upscaler_mode',
   'ray_reconstruction',
-  'neural_rendering',
-  'neural_rendering_scale',
+  ...neuralRenderingFields,
   'upscaler_sharpening',
   'frame_generation',
   'frame_generator',
@@ -578,11 +603,20 @@ export const friendlyDescriptions: Record<string, string> = {
   hdr_paper_white: 'Brightness of the HUD, menus and overlays in HDR.',
   resolution: '',
   frame_rate: '',
+  frame_pacing: 'Keeps frames evenly spaced when the game runs below the frame rate limit. May add a little input delay.',
   upscaler: '',
   upscaler_mode: 'Higher quality looks sharper. Performance gives more FPS.',
   ray_reconstruction: 'Uses AI to make ray-traced reflections and shadows cleaner.',
   neural_rendering: 'Experimental AI lighting boost for RTX GPUs. Heavy on FPS and VRAM.',
   neural_rendering_scale: 'Lower values boost FPS with softer AI lighting.',
+  neural_rendering_passes: 'Stacks multiple DLSS 5 passes per frame. 2× and 3× deepen the look but cost more GPU time and VRAM (capped at 1× on 8 GB GPUs).',
+  neural_rendering_style: 'Natural preserves original exposure and colours. Standard and Cinematic add stronger contrast.',
+  neural_rendering_strength: 'Blends the neural result with the original picture in linear light.',
+  neural_rendering_detail: 'Controls fine surface micro-contrast without lowering resolution.',
+  neural_rendering_local_tone: 'Adjusts local contrast and tone mapping applied by DLSS 5.',
+  neural_rendering_skin_detail: 'Controls character skin detail independently of world micro-contrast.',
+  neural_rendering_auto_mask: 'Automatically masks characters and foreground elements.',
+  neural_rendering_preset: 'Preset B is lighter and faster than Preset A.',
   upscaler_sharpening: '',
   upscaler_sharpener: 'RCAS looks natural, CAS (DLSS) boosts detail, NIS sharpens edges.',
   frame_generation: 'Adds extra frames for smoother motion.',
@@ -594,6 +628,7 @@ export const friendlyDescriptions: Record<string, string> = {
   decoration_resolution_shift: 'Controls tattoo and decal sharpness (0 = full, 3 = 1/8). Restart required.',
   motion_blur: '',
   depth_of_field: 'Blurs objects outside the focus area.',
+  color_filter: 'Reduces the yellow cast in the picture. 0% leaves it unchanged; 100% gives the strongest correction.',
   vignette: 'Darkens the corners of the screen.',
   aim_vignette: 'Darkens corners when aiming or driving fast.',
   dark_edges: 'Removes dark screen borders. Turn back on if edges look blocky.',
@@ -601,7 +636,8 @@ export const friendlyDescriptions: Record<string, string> = {
   draw_scale: 'Lower this to show fewer distant objects and improve FPS.',
   crowd_density: 'Fewer pedestrians can improve FPS in busy areas.',
   traffic_density: 'Fewer vehicles can improve FPS in busy areas.',
-  panel_scale: 'Scales the F9 FPS overlay.',
+  panel_key: 'Cycle the performance overlay between Off, Simple and Full. Choose Off to disable the shortcut.',
+  panel_scale: 'Resize the performance overlay and its text.',
   left_stick_sensitivity: 'Adjusts left stick speed. Below 100% caps movement speed.',
   left_stick_curve: 'Quadratic gives finer precision on small stick movements.',
   right_stick_sensitivity: 'Adjusts right stick speed. Below 100% caps turn speed.',
@@ -685,6 +721,54 @@ export const segmentedTitleControls: Record<string, SegmentedOption[]> = {
     { value: '75%', label: '75%' },
     { value: '50%', label: '50%' },
     { value: '25%', label: '25%' },
+  ],
+  neural_rendering_passes: [
+    { value: 'default', label: '1×', matches: ['default', '1x'] },
+    { value: '2x', label: '2×' },
+    { value: '3x', label: '3×' },
+  ],
+  neural_rendering_style: [
+    { value: 'default', label: 'Natural', matches: ['default', 'natural'] },
+    { value: 'standard', label: 'Standard' },
+    { value: 'cinematic', label: 'Cinematic' },
+  ],
+  neural_rendering_strength: [
+    { value: 'default', label: '100%', matches: ['default', '100%'] },
+    { value: '80%', label: '80%' },
+    { value: '60%', label: '60%' },
+    { value: '40%', label: '40%' },
+    { value: '20%', label: '20%' },
+  ],
+  neural_rendering_detail: [
+    { value: 'default', label: '100%', matches: ['default', '100%'] },
+    { value: '75%', label: '75%' },
+    { value: '50%', label: '50%' },
+    { value: '25%', label: '25%' },
+    { value: '0%', label: '0%' },
+  ],
+  neural_rendering_local_tone: [
+    { value: 'default', label: '0%', matches: ['default', '0%'] },
+    { value: '25%', label: '25%' },
+    { value: '50%', label: '50%' },
+    { value: '75%', label: '75%' },
+    { value: '100%', label: '100%' },
+  ],
+  neural_rendering_skin_detail: [
+    { value: 'default', label: 'Auto', matches: ['default', 'auto'] },
+    { value: '0%', label: '0%' },
+    { value: '25%', label: '25%' },
+    { value: '50%', label: '50%' },
+    { value: '75%', label: '75%' },
+    { value: '100%', label: '100%' },
+  ],
+  neural_rendering_auto_mask: [
+    { value: 'default', label: 'On', matches: ['default', 'on'] },
+    { value: 'off', label: 'Off' },
+  ],
+  neural_rendering_preset: [
+    { value: 'default', label: 'Auto', matches: ['default', 'auto'] },
+    { value: 'A', label: 'A' },
+    { value: 'B', label: 'B' },
   ],
   upscaler_sharpener: [
     { value: 'default', label: 'RCAS', matches: ['default', 'rcas'] },
@@ -772,6 +856,7 @@ export const icons = {
   shaders: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 13.5 5.4v5.2L8 13.8 2.5 10.6V5.4L8 2.2Z"/><path d="M2.5 5.4 8 8.6l5.5-3.2M8 8.6v5.2"/></svg>`,
   settings: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/><circle cx="5.5" cy="4.2" r="1.5" fill="var(--bg-elevated)"/><circle cx="10.5" cy="8" r="1.5" fill="var(--bg-elevated)"/><circle cx="6.8" cy="11.8" r="1.5" fill="var(--bg-elevated)"/></svg>`,
   runtimes: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 13.5 5 8 8 2.5 5 8 2Z"/><path d="M2.5 8 8 11l5.5-3"/><path d="M2.5 11 8 14l5.5-3"/></svg>`,
+  benchmark: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l2.6-3.4"/><path d="M2.5 13.5h11"/></svg>`,
   console: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.8"/><path d="M4.8 6.4 7 8.4l-2.2 2M8.4 10.4h2.8"/></svg>`,
   palette: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 2.2a5.8 5.8 0 0 1 0 11.6V2.2Z" fill="currentColor"/></svg>`,
   search: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.5"/><path d="m10.8 10.8 2.8 2.8"/></svg>`,
@@ -807,7 +892,61 @@ const seriesSNative = new Set(['1280x720', '1280x800', '1664x936', '1680x1050', 
 
 type Display = Pick<Hardware, 'displayWidth' | 'displayHeight'>
 
-export const resolutionChoices = [
+const fallbackResolutions = [
+  '5120x2160', '5120x1440', '3840x2400', '3840x2160', '3840x1600', '3840x1080',
+  '3440x1440', '2880x1920', '2880x1800', '2560x1600', '2560x1440', '2560x1080',
+  '2160x1440', '1920x1200', '1920x1080', '1680x1050', '1664x936', '1600x1200',
+  '1600x900', '1440x1080', '1440x900', '1280x960', '1280x800', '1280x720',
+]
+
+export function resolutionChoices(definitions: ReadonlyMap<string, Definition>): readonly string[] {
+  return definitions.get('resolution')?.choices ?? fallbackResolutions
+}
+
+export const aspectRatios = ['16:9', '16:10', '21:9', '32:9', '3:2', '4:3'] as const
+type Aspect = typeof aspectRatios[number]
+
+// Match settings::aspect_group, including rounded and ultrawide display modes.
+export function aspectGroup(width?: number | null, height?: number | null): Aspect | undefined {
+  if (!width || !height) return
+  return aspectRatios.find(ratio => {
+    const [x, y] = ratio.split(':').map(Number)
+    const a = width * y, b = height * x
+    return Math.max(a, b) * 100 <= Math.min(a, b) * 103
+  })
+}
+
+export function resolutionAspect(size: string): Aspect | undefined {
+  const [w, h] = size.split('x').map(Number)
+  return aspectGroup(w, h)
+}
+
+export function displayAspect(display?: Display): Aspect | undefined {
+  return aspectGroup(display?.displayWidth, display?.displayHeight)
+}
+
+export function resolutionGroups(sizes: readonly string[], display?: Display) {
+  const first = displayAspect(display)
+  const order = first ? [first, ...aspectRatios.filter(a => a !== first)] : aspectRatios
+  return order.map(aspect => ({ aspect, sizes: sizes.filter(size => resolutionAspect(size) === aspect) }))
+    .filter(group => group.sizes.length)
+}
+
+// Only the output size is saved. Keep an explicit choice until its group changes.
+export function resolutionForAspect(aspect: string, launch: LaunchOptions, sizes: readonly string[], display?: Display): string {
+  if (aspect === 'default') return 'default'
+  if (resolutionAspect(launch.resolution) === aspect) return launch.resolution
+  const output = outputSize(launch.console, launch.resolution, display, launch.ultrawide)
+  const height = Number(output.split('x')[1])
+  const group = sizes.filter(size => resolutionAspect(size) === aspect)
+  return group.find(size => {
+    const [w, h] = size.split('x').map(Number)
+    return h <= height && w <= (display?.displayWidth || Infinity) && h <= (display?.displayHeight || Infinity)
+  }) ?? group.at(-1) ?? launch.resolution
+}
+
+// Keep new presets manual-only, matching AUTO_SIZES in hardware.rs.
+const autoSizes = [
   '3840x2400', '3840x2160', '3440x1440', '2560x1600', '2560x1440', '1920x1200',
   '1920x1080', '1680x1050', '1664x936', '1280x800', '1280x720',
 ]
@@ -822,7 +961,7 @@ export function outputSize(profile: string, resolution: string, display?: Displa
   if (ultrawide && width >= 640 && width <= 7680 && height >= 360 && height <= 4320) return `${width}x${height}`
   const cap = x ? 3840 * 2400 : 2560 * 1440
   let largest: string | undefined
-  for (const size of resolutionChoices) {
+  for (const size of autoSizes) {
     const [w, h] = size.split('x').map(Number)
     if (w > width || h > height || w * h > cap) continue
     if (w * height === h * width) return size
@@ -878,7 +1017,7 @@ export function renderDimensions(profile: string, resolution: string, mode: stri
 
 // Use the backend's discrete choices. Population steps are intentionally uneven.
 export const percentageKeys = new Set([
-  'draw_scale', 'crowd_density', 'traffic_density', 'panel_scale', 'left_stick_sensitivity', 'right_stick_sensitivity',
+  'draw_scale', 'crowd_density', 'traffic_density', 'panel_scale', 'left_stick_sensitivity', 'right_stick_sensitivity', 'color_filter',
 ])
 
 export function percentageSlider(choices: string[], value: string, fallback = '100%') {

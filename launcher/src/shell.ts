@@ -1,3 +1,4 @@
+import { closeDropdown, dropdownTarget, syncDropdowns } from './dropdown'
 import { parents } from './pages/settings/sections'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
@@ -12,8 +13,9 @@ import { setLanguage, t } from './i18n'
 import { updateCrashCard } from './pages/crash-card'
 import { refreshBindings } from './pages/keybinds'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
+import { benchmarkPage } from './pages/benchmark'
 import { modsPage, refreshMods, runModAction } from './pages/mods'
-import { launchNotices, playHeading, playPage, updateFactsBar, updateQuickGraphics, updateShaderDrawer } from './pages/play'
+import { gameFileWarning, launchNotices, playHeading, playPage, updateFactsBar, updateQuickGraphics, updateShaderDrawer } from './pages/play'
 import { refreshSaveSources, runSaveAction, savesPage } from './pages/saves'
 import {
   drawSettingsTabContent,
@@ -71,6 +73,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
   Play: { label: 'Play', icon: icons.play, page: playPage },
   Settings: { label: 'Settings', icon: icons.settings, page: settingsPage },
+  Benchmark: { label: 'Benchmark', icon: icons.benchmark, page: benchmarkPage },
   Saves: { label: 'Saves', icon: icons.folder, page: savesPage },
   Mods: { label: 'Mods', icon: icons.mods, page: modsPage },
   System: { label: 'System', icon: icons.setup, page: systemPage },
@@ -152,6 +155,8 @@ function getTopbarSubtitle(): string {
         ? t('For troubleshooting and testing. The defaults are best for most players.') : ''
     case 'Mods':
       return t('Changes apply the next time you play.')
+    case 'Benchmark':
+      return t('Measure frame rates with VIrage and compare runs.')
     case 'Saves':
       return t('FANTAA backs up your saves before every import or update.')
     case 'Logs':
@@ -246,7 +251,7 @@ function updateChrome(): void {
     const kind = btn.dataset.process as ProcessKind
     const valid = pathsReady(kind, state.pathStates) && (kind === 'profile' || !requiredSetupFailure())
     const installing = !!state.runtimeAuto?.active
-    btn.disabled = state.editingProfile || !!state.process?.active || state.runtimeBusy ||
+    btn.disabled = state.editingProfile || !!state.process?.active || state.benchmarkActive || state.runtimeBusy ||
       (kind === 'play' ? state.starting && (!installing || !!state.runtimeAuto?.canceling) : state.starting || installing) ||
       !!state.setupBusy || state.updateInstalling || !valid
     if (kind === 'shaders') {
@@ -405,11 +410,15 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
 
 const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System']
 const subTabs: Partial<Record<Tab, string[]>> = {
-  System: ['Health', 'Runtimes', 'Logs'],
+  get System() {
+    return state.boot?.platform.actions.includes('benchmark')
+      ? ['Health', 'Runtimes', 'Benchmark', 'Logs']
+      : ['Health', 'Runtimes', 'Logs']
+  },
 }
 
 function primaryTab(): Tab {
-  return state.tab === 'Logs' ? 'System' : state.tab === 'Play' ? 'Settings' : state.tab
+  return state.tab === 'Logs' || state.tab === 'Benchmark' ? 'System' : state.tab === 'Play' ? 'Settings' : state.tab
 }
 
 function sectionTabs(): string {
@@ -485,7 +494,7 @@ export function navigate(event: KeyboardEvent): boolean {
   if (event.ctrlKey && /^[1-4]$/.test(event.key)) {
     selectTab(primary[Number(event.key) - 1], true)
   } else if (!event.ctrlKey && !event.metaKey && !event.shiftKey && /^[qe]$/i.test(event.key) &&
-      !(event.target as Element).closest('input:not([type=range],[type=checkbox]), textarea, select, [contenteditable], :popover-open')) {
+      !(event.target as Element).closest('input:not([type=range],[type=checkbox]), textarea, select, :is([contenteditable], :popover-open)')) {
     const items = [...document.querySelectorAll<HTMLButtonElement>('.tab-track [role=tab]')]
     if (!items.length) return false
     const index = items.findIndex(item => item.getAttribute('aria-selected') === 'true')
@@ -523,7 +532,11 @@ function renderPane(): void {
   const { page } = pages[state.tab]
   const html = page.render()
   if (page.restoreFocus) replaceContent(pane, html)
-  else pane.innerHTML = html
+  else {
+    closeDropdown(pane)
+    pane.innerHTML = html
+    syncDropdowns(pane)
+  }
   page.mounted?.()
 
   updateChrome()
@@ -634,6 +647,7 @@ function normalizeTab(value: string): Tab {
     case 'Setup':
     case 'Runtimes': return 'System'
     case 'Console': return 'Logs'
+    case 'Benchmark': return subTabs.System?.includes(value) ? value : 'System'
     case 'Play':
     case 'Settings':
     case 'Saves':
@@ -647,7 +661,9 @@ function normalizeTab(value: string): Tab {
 function selectTab(destination: string, focus = false): void {
   const next = destination === 'Play' && !state.firstRunPending ? 'Settings' : normalizeTab(destination)
   const sub = destination === 'Runtimes' ? 'Runtimes' : destination === 'Setup' ? 'Health'
-    : next === state.tab ? state.subTab : next === 'Logs' ? 'Logs' : subTabs[next]?.[0] ?? ''
+    : next === 'Logs' || next === 'Benchmark' ? next
+    : destination === 'Benchmark' ? 'Health'
+    : next === state.tab ? state.subTab : subTabs[next]?.[0] ?? ''
   if (state.tab !== next || sub !== state.subTab) {
     state.subTab = sub
     state.tab = next
@@ -734,7 +750,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
   if (name === 'manage-profiles') {
     selectTab('Settings')
     el('settings-profile-bar')?.showPopover()
-    el('settings-profile')?.focus()
+    dropdownTarget(el('settings-profile'))?.focus()
     return
   }
   if (name.startsWith('profile-')) return runProfileAction(name)
@@ -795,6 +811,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
         const row = (id && el('progress-' + id)?.closest('.runtime-row')) || el('runtime-section')
         row?.scrollIntoView({ block: 'center' })
       } else if (state.process?.active || state.process?.failed) selectTab('Logs')
+      else if (!state.firstRunPending && gameFileWarning()) selectTab('Setup', true)
       else selectTab(state.firstRunPending ? 'Play' : 'Settings')
       break
     case 'open-palette':
@@ -997,9 +1014,12 @@ function fitTopBar(): void {
     const padding = parseFloat(getComputedStyle(nav).paddingInlineStart)
     return span + 2 * padding > nav.getBoundingClientRect().width + 0.5
   }
-  top.classList.remove('compact-links', 'icon-links')
+  // Keep the official domain visible as long as the navigation fits.
+  top.classList.remove('compact-links', 'support-icons', 'icon-links')
   if (!overflows()) return
   top.classList.add('compact-links')
+  if (!overflows()) return
+  top.classList.add('support-icons')
   if (overflows()) top.classList.add('icon-links')
 }
 
@@ -1015,6 +1035,7 @@ function mountShell(): void {
   window.addEventListener('resize', fitShell)
   void document.fonts.ready.then(fitShell)
   const brandMark = `<img class="brand-mark" src="/brand/fantaa-mark.svg" width="30" height="30" alt="" aria-hidden="true" data-tauri-drag-region>`
+  closeDropdown(app)
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
       <div class="titlebar" data-tauri-drag-region>
@@ -1127,7 +1148,7 @@ async function changeLanguage(value: string): Promise<void> {
   void syncWindowMaxState()
   const canvas = el('canvas')
   if (canvas) canvas.scrollTop = scroll
-  el('launcher-language')?.focus({ preventScroll: true })
+  dropdownTarget(el('launcher-language'))?.focus({ preventScroll: true })
   void saveConfig().catch(() => { /* saveConfig already reports errors. */ })
 }
 

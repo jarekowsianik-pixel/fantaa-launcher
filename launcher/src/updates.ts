@@ -1,5 +1,6 @@
 import { backendText } from './backend-text'
 import { icons } from './controls'
+import { closeDropdown, dropdownTarget, syncDropdowns } from './dropdown'
 import { setNotice } from './feedback'
 import { t } from './i18n'
 import { flushPendingWrites } from './pages/settings'
@@ -256,7 +257,10 @@ async function showPreviousVersions(wanted?: string): Promise<void> {
   const [cancel, next] = dialog.querySelectorAll('button')
   dialog.onkeydown = guardRepeat
   cancel.onclick = () => dialog.close()
-  dialog.onclose = () => dialog.remove()
+  dialog.onclose = () => {
+    closeDropdown(dialog)
+    dialog.remove()
+  }
   document.querySelector('#app')!.append(dialog)
   dialog.showModal()
   try {
@@ -279,7 +283,8 @@ async function showPreviousVersions(wanted?: string): Promise<void> {
     }
     picker.parentElement!.hidden = next.hidden = false
     picker.onchange = () => { next.disabled = !picker.value }
-    picker.focus()
+    syncDropdowns(picker)
+    dropdownTarget(picker)?.focus()
     next.onclick = () => {
       const version = picker.value
       if (!versions.some(v => v.latestVersion === version)) return
@@ -289,6 +294,7 @@ async function showPreviousVersions(wanted?: string): Promise<void> {
       if (installed && olderThan(version, '1.0.13') && !olderThan(installed, '1.0.13')) {
         status.textContent += ' ' + t('Versions before 1.0.13 use the old settings folder, so saves made since then will not show there. They stay safe and are back when you return to a newer version.')
       }
+      closeDropdown(dialog)
       picker.parentElement!.hidden = true
       next.textContent = t('Install and restart')
       cancel.focus()

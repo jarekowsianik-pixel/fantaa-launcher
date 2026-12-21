@@ -23,6 +23,13 @@ fn main() {
     // (LarpCity PR #5691.)
     if build.get_compiler().is_like_msvc() {
         build.flag("/EHsc");
+        // Release cores already require x86-64-v3 (scripts/build-release.ps1),
+        // so let the C++ allocator shim use AVX2 too (from Cola by Grzesiuu7).
+        if std::env::var("PROFILE").as_deref() == Ok("release")
+            && std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64")
+        {
+            build.flag("/arch:AVX2");
+        }
     }
     build.compile("larp_d3d12ma");
     // Keep MSVC's SEH in plain C, separate from the C++ shim's /EHsc.

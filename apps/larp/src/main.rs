@@ -4,6 +4,7 @@
 //! the user's cache directory (outside the repository).
 
 mod agility;
+mod batch_contexts;
 mod census;
 mod copyback;
 mod evidence;
@@ -65,12 +66,70 @@ unsafe extern "C" {
 /// Sets mimalloc's defaults (DarlingLucia / MiniXS tuning above). Defaults
 /// only: a `MIMALLOC_PURGE_DELAY` / `MIMALLOC_PAGE_COMMIT_ON_DEMAND`
 /// environment variable marks its option initialised and still wins.
+/// Scaled by installed RAM (adapted from Cola by Grzesiuu7, GPL-3.0):
+/// 16 GiB or less keeps the low-commit tuning; more RAM purges later and
+/// commits up front, so freed pages are reused instead of returned.
 #[cfg(windows)]
 fn tune_allocator() {
+    let (purge_ms, on_demand) = allocator_tuning(installed_ram_gib());
     // SAFETY: writes mimalloc's option table for valid v3 option ids only.
     unsafe {
-        mi_option_set_default(MI_OPTION_PURGE_DELAY, 200);
-        mi_option_set_default(MI_OPTION_PAGE_COMMIT_ON_DEMAND, 1);
+        mi_option_set_default(MI_OPTION_PURGE_DELAY, purge_ms);
+        mi_option_set_default(MI_OPTION_PAGE_COMMIT_ON_DEMAND, on_demand);
+    }
+}
+
+/// (purge delay in ms, commit on demand) for the installed RAM.
+#[cfg(any(windows, test))]
+fn allocator_tuning(ram_gib: Option<u64>) -> (std::ffi::c_long, std::ffi::c_long) {
+    match ram_gib {
+        Some(gib) if gib > 24 => (2000, 0),
+        Some(gib) if gib > 16 => (500, 0),
+        _ => (200, 1),
+    }
+}
+
+#[cfg(windows)]
+fn installed_ram_gib() -> Option<u64> {
+    #[repr(C)]
+    struct MemoryStatusEx {
+        length: u32,
+        memory_load: u32,
+        total_phys: u64,
+        avail_phys: u64,
+        total_page_file: u64,
+        avail_page_file: u64,
+        total_virtual: u64,
+        avail_virtual: u64,
+        avail_extended_virtual: u64,
+    }
+    unsafe extern "system" {
+        fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+    }
+    let mut status = MemoryStatusEx {
+        length: std::mem::size_of::<MemoryStatusEx>() as u32,
+        memory_load: 0,
+        total_phys: 0,
+        avail_phys: 0,
+        total_page_file: 0,
+        avail_page_file: 0,
+        total_virtual: 0,
+        avail_virtual: 0,
+        avail_extended_virtual: 0,
+    };
+    // SAFETY: `status` is a valid MEMORYSTATUSEX with its length set.
+    (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.total_phys >> 30)
+}
+
+#[cfg(test)]
+mod allocator_tests {
+    #[test]
+    fn more_ram_keeps_pages_longer() {
+        assert_eq!(super::allocator_tuning(None), (200, 1));
+        assert_eq!(super::allocator_tuning(Some(15)), (200, 1));
+        assert_eq!(super::allocator_tuning(Some(16)), (200, 1));
+        assert_eq!(super::allocator_tuning(Some(23)), (500, 0));
+        assert_eq!(super::allocator_tuning(Some(31)), (2000, 0));
     }
 }
 
