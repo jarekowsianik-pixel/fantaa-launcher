@@ -30,7 +30,7 @@ fn centred(c: &mut Canvas, rect: Rect, s: &str, style: TextStyle, colour: Rgb) {
 }
 
 fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
-    widgets::logo(c, t, Point::new(LOGO.x, LOGO.y), LOGO.width);
+    widgets::logo(c, Point::new(LOGO.x, LOGO.y), LOGO.width);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
             widgets::accent_slab(c, t, slab(rect));
@@ -236,7 +236,7 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit(&format!("VODKA {}", view.version), style, 240.0);
+    let version = fit(&format!("FANTAA {}", view.version), style, 240.0);
     let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
     let mut x = FOOT.right() - EDGE;
     for hint in view.hints.iter().rev() {

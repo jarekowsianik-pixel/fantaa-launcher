@@ -2603,8 +2603,8 @@ impl DeviceFailure {
         match self.error.code().0 as u32 {
             0x887e_0003 => "The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)".into(),
             0x887a_0004 if self.missing_barriers =>
-                "VODKA requires Direct3D 12 enhanced barriers (0x887A0004).".into(),
-            code => format!("VODKA could not initialize Direct3D 12 (0x{code:08X})."),
+                "FANTAA requires Direct3D 12 enhanced barriers (0x887A0004).".into(),
+            code => format!("FANTAA could not initialize Direct3D 12 (0x{code:08X})."),
         }
     }
 }
@@ -2647,15 +2647,15 @@ mod device_startup_tests {
         let slot = OnceLock::<Result<(), String>>::new();
         assert!(initialize_once(&slot, || Err(failure(0x8000_4005))).ok().is_none());
         let required = initialize_once(&slot, || panic!("retried failed device creation"));
-        assert_eq!(required, Err("VODKA could not initialize Direct3D 12 (0x80004005)."));
+        assert_eq!(required, Err("FANTAA could not initialize Direct3D 12 (0x80004005)."));
     }
 
     #[test]
     fn only_the_feature_check_diagnoses_missing_barriers() {
         let mut unsupported = failure(0x887a_0004);
-        assert_eq!(unsupported.startup_message(), "VODKA could not initialize Direct3D 12 (0x887A0004).");
+        assert_eq!(unsupported.startup_message(), "FANTAA could not initialize Direct3D 12 (0x887A0004).");
         unsupported.missing_barriers = true;
-        assert_eq!(unsupported.startup_message(), "VODKA requires Direct3D 12 enhanced barriers (0x887A0004).");
+        assert_eq!(unsupported.startup_message(), "FANTAA requires Direct3D 12 enhanced barriers (0x887A0004).");
         assert_eq!(
             failure(0x887e_0003).startup_message(),
             "The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)"
@@ -18703,7 +18703,7 @@ impl Meter {
             self.caption = Some(buffer);
         }
         let Some(caption) = &self.caption else { return };
-        let text = format!(" | VODKA {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
+        let text = format!(" | FANTAA {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
         let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
         text.push(0);
         // Setting the text waits for the window's thread (a title thread,
@@ -21294,7 +21294,7 @@ fn make_window(width: u32, height: u32) -> windows::core::Result<HWND> {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             CLASS,
-            w!("VODKA"),
+            w!("FANTAA"),
             WS_OVERLAPPEDWINDOW | WS_VISIBLE,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

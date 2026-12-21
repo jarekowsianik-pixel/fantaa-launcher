@@ -83,7 +83,7 @@ static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
 #[command(
     name = "vodka",
     version,
-    about = "VODKA - Run an Xbox Series title natively on Windows"
+    about = "FANTAA - Run an Xbox Series title natively on Windows"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -520,7 +520,7 @@ mod tests {
             assert!(matches!(cli.command, Command::Nvprofile), "{name}");
             let help = Cli::try_parse_from(["vodka", name, "--help"]).err().expect("subcommand help");
             assert_eq!(help.kind(), ErrorKind::DisplayHelp, "{name}");
-            assert!(help.to_string().contains("VODKA"), "{help}");
+            assert!(help.to_string().contains("FANTAA"), "{help}");
         }
         assert!(Cli::try_parse_from(["vodka", "nv_profile"]).is_err());
     }

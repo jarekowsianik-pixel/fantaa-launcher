@@ -90,21 +90,21 @@ impl Theme {
     }
 
     pub const EMBER: Self = Self {
-        bg: Rgb::hex(0x0c0b0a),
-        panel: Rgb::hex(0x141210),
-        surface: Rgb::hex(0x1c1917),
-        hover: Rgb::hex(0x26221f),
-        line: Rgb::hex(0x2a2522),
-        line_strong: Rgb::hex(0x433b35),
-        fg: Rgb::hex(0xf5f2ee),
-        muted: Rgb::hex(0xa89f96),
-        subtle: Rgb::hex(0x736a62),
-        accent: Rgb::hex(0xf97316),
-        on_accent: Rgb::hex(0x140900),
-        ok: Rgb::hex(0x4ade80),
-        warn: Rgb::hex(0xfbbf24),
+        bg: Rgb::hex(0x080f25),
+        panel: Rgb::hex(0x101a35),
+        surface: Rgb::hex(0x16234a),
+        hover: Rgb::hex(0x1e2d5c),
+        line: Rgb::hex(0x22305c),
+        line_strong: Rgb::hex(0x3a4c85),
+        fg: Rgb::hex(0xffffff),
+        muted: Rgb::hex(0xaab6d4),
+        subtle: Rgb::hex(0x7886ab),
+        accent: Rgb::hex(0xff8500),
+        on_accent: Rgb::hex(0x1a0d00),
+        ok: Rgb::hex(0x7ac943),
+        warn: Rgb::hex(0xffd23f),
         on_warn: Rgb::hex(0x1a1200),
-        danger: Rgb::hex(0xf87171),
+        danger: Rgb::hex(0xff6b5e),
     };
 
     const OBSIDIAN: Self = Self {

@@ -18,57 +18,39 @@ fn centered(canvas: &mut Canvas, rect: Rect, label: &str, style: TextStyle, colo
     canvas.text(Point::new(x, y), &label, style, colour);
 }
 
-/// The VODKA mark, a rounded square `size` wide.
-pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
-    // Keep the two closed paths in the original SVG's coordinates.
-    enum Edge {
-        Line(i16, i16),
-        Quad(i16, i16, i16, i16),
-    }
-    use Edge::{Line, Quad};
-    const SQUARE: &[Edge] = &[
-        Line(588, 630), Quad(588, 545, 673, 545), Line(863, 545), Quad(948, 545, 948, 630),
-        Line(948, 823), Quad(948, 908, 863, 908), Line(673, 908), Quad(588, 908, 588, 823),
+/// The FANTAA mark, a rounded square `size` wide. Its colours are the brand's,
+/// so it looks the same in every theme.
+pub fn logo(canvas: &mut Canvas, at: Point, size: f32) {
+    const ORANGE: Rgb = Rgb::hex(0xff8500);
+    const NAVY: Rgb = Rgb::hex(0x0b1b3f);
+    const LEAF: Rgb = Rgb::hex(0x7ac943);
+    // launcher/public/brand/fantaa-mark.svg with a larger leaf, which has to read at 18 px.
+    const GLYPH: &[(f32, f32)] = &[
+        (20.6, 76.0), (29.8, 24.0), (73.8, 24.0), (70.9, 40.0), (44.9, 40.0),
+        (43.2, 50.0), (63.2, 50.0), (60.7, 64.0), (40.7, 64.0), (38.6, 76.0),
     ];
-    const GLYPH: &[Edge] = &[
-        Line(622, 644), Quad(615, 621, 636, 621), Line(690, 621), Quad(708, 621, 715, 640),
-        Line(766, 780), Line(825, 655), Quad(852, 585, 916, 612), Quad(929, 619, 922, 632),
-        Quad(858, 618, 835, 671), Quad(882, 637, 907, 666), Quad(868, 655, 814, 716),
-        Quad(865, 681, 893, 696), Quad(853, 696, 798, 766), Quad(830, 734, 875, 732),
-        Line(818, 841), Quad(807, 861, 790, 861), Line(749, 861), Quad(721, 861, 708, 831),
+    const LEAVES: &[(f32, f32)] = &[
+        (56.0, 27.0), (60.0, 17.0), (67.0, 10.5), (76.0, 7.5), (85.0, 7.5), (93.0, 10.0),
+        (91.0, 19.0), (85.5, 27.0), (77.0, 32.0), (66.0, 32.0),
     ];
-    const STEPS: usize = 8;
     if !size.is_finite() || size <= 0.0 {
         return;
     }
-    // viewBox="588 545 360 363", centred in a square viewport.
-    let scale = size / 363.0;
-    let point = |x, y| Point::new(at.x + (f32::from(x) - 586.5) * scale, at.y + (f32::from(y) - 545.0) * scale);
-    let mut points = Vec::with_capacity(GLYPH.len() * STEPS);
-    for (path, colour) in [(SQUARE, theme.accent), (GLYPH, theme.on_accent)] {
-        points.clear();
-        let mut start = at;
-        for edge in path {
-            match *edge {
-                Line(x, y) => {
-                    start = point(x, y);
-                    points.push(start);
-                }
-                Quad(cx, cy, x, y) => {
-                    let control = point(cx, cy);
-                    let end = point(x, y);
-                    for i in 1..=STEPS {
-                        let t = i as f32 / STEPS as f32;
-                        let u = 1.0 - t;
-                        let quad = |a, b, c| u * u * a + 2.0 * u * t * b + t * t * c;
-                        points.push(Point::new(quad(start.x, control.x, end.x), quad(start.y, control.y, end.y)));
-                    }
-                    start = end;
-                }
-            }
-        }
-        canvas.polygon(&points, colour);
-    }
+    let scale = size / 94.0;
+    let place = |path: &[(f32, f32)]| -> Vec<Point> {
+        path.iter().map(|&(x, y)| Point::new(at.x + (x - 3.0) * scale, at.y + (y - 3.0) * scale)).collect()
+    };
+    canvas.rounded(Rect::new(at.x, at.y, size, size), 24.0 * scale, ORANGE);
+    let glyph = place(GLYPH);
+    let mut edge = glyph.clone();
+    edge.extend_from_slice(&glyph[..2]);
+    canvas.line(&edge, 9.0 * scale, NAVY);
+    canvas.polygon(&glyph, WHITE);
+    let leaf = place(LEAVES);
+    let mut edge = leaf.clone();
+    edge.extend_from_slice(&leaf[..2]);
+    canvas.line(&edge, 5.0 * scale, NAVY);
+    canvas.polygon(&leaf, LEAF);
 }
 
 const CAP_STYLE: TextStyle = TextStyle::new(Face::SemiBold, 12.0);
