@@ -556,6 +556,8 @@ export default {
   "Searching…": "Поиск…",
   "Searching your drives. This can take up to two minutes.": "Идёт поиск на дисках. Это может занять до двух минут.",
   "No game folder was found on your drives. Choose it yourself.": "Папка игры на дисках не найдена. Выберите её вручную.",
+  "Looking for shaders other launchers have prepared…": "Поиск готовых шейдеров из других лаунчеров…",
+  "Found and reused shaders another launcher had prepared ({0}).": "Найдены и использованы готовые шейдеры из другого лаунчера ({0}).",
   "Choose folder": "Выбрать папку",
   "Locate core": "Указать ядро",
   "Fix in Settings": "Исправить в настройках",

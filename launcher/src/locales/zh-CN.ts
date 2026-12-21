@@ -547,6 +547,8 @@ export default {
   "Searching…": "正在搜索…",
   "Searching your drives. This can take up to two minutes.": "正在搜索驱动器，最多可能需要两分钟。",
   "No game folder was found on your drives. Choose it yourself.": "在驱动器中未找到游戏文件夹。请手动选择。",
+  "Looking for shaders other launchers have prepared…": "正在查找其他启动器已准备好的着色器…",
+  "Found and reused shaders another launcher had prepared ({0}).": "已找到并复用其他启动器准备好的着色器 ({0})。",
   "Choose folder": "选择文件夹",
   "Locate core": "查找核心",
   "Fix in Settings": "前往“设置”修复",

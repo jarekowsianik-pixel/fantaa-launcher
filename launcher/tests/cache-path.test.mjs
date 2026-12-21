@@ -40,6 +40,7 @@ function fixture() {
     cacheWrite: undefined, structuredClone, configQueue: Promise.resolve(), savingCount: 0,
     updateSyncPill() {}, flashSaved() {}, reportSaveFailure(error) { state.notice = error },
     open: () => state.pick,
+    reuseShaders: async () => {},
     invoke(command, { key, path, config }) {
       if (command === 'start_process') { state.started.push(config.paths.cacheDir); return }
       if (command === 'save_config') { saves.push(config.paths.cacheDir); return state.write }
@@ -320,4 +321,43 @@ test('Apply NV Profile needs only the executable even after a rejected cache edi
   await tick()
   await s.launchProcess('profile')
   assert.equal(s.started.length, 1)
+})
+
+test('shaders from another launcher are reused before launch and a failed search does not stop it', async () => {
+  const reuse = statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'reuseShaders')
+  const source = new Script(launcherScript(reuse.getText()))
+  const run = async (reply, wait = false) => {
+    const notices = [], timers = []
+    const context = {
+      config: { paths: { cacheDir: 'F:/cache', gameDir: 'F:/game' } },
+      setTimeout: fn => timers.push(fn), clearTimeout() {}, console: { warn() {} },
+      t: (text, value) => text.replace('{0}', value), setNotice: text => notices.push(text),
+      invoke: async (command, args) => {
+        assert.equal(command, 'import_shader_cache')
+        assert.equal(JSON.stringify(args), '{"cacheDir":"F:/cache","gameDir":"F:/game"}')
+        if (wait) timers[0]()
+        return reply()
+      },
+    }
+    source.runInNewContext(context)
+    await context.reuseShaders()
+    return notices
+  }
+  const none = () => ({ shaders: 0, pipelines: 0 })
+  assert.deepEqual(await run(() => ({ shaders: 2, pipelines: 3 })), ['Found and reused shaders another launcher had prepared (5).'])
+  // Nothing to report keeps whatever notice is on screen.
+  assert.deepEqual(await run(none), [])
+  assert.deepEqual(await run(none, true), ['Looking for shaders other launchers have prepared…', undefined])
+  assert.deepEqual(await run(() => { throw new Error('disk') }), [])
+
+  const s = fixture()
+  s.pathStates.cacheDir.state = 'ok'
+  const search = Promise.withResolvers()
+  s.reuseShaders = () => search.promise
+  const launch = s.launchProcess('shaders')
+  await tick()
+  assert.deepEqual(s.started, [])
+  search.resolve()
+  await launch
+  assert.deepEqual(s.started, ['F:/old'])
 })

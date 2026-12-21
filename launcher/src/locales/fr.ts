@@ -545,6 +545,8 @@ export default {
   "Searching…": "Recherche…",
   "Searching your drives. This can take up to two minutes.": "Recherche sur vos disques. Cela peut prendre jusqu’à deux minutes.",
   "No game folder was found on your drives. Choose it yourself.": "Aucun dossier de jeu trouvé sur vos disques. Choisissez-le vous-même.",
+  "Looking for shaders other launchers have prepared…": "Recherche de shaders déjà préparés par d’autres launchers…",
+  "Found and reused shaders another launcher had prepared ({0}).": "Shaders déjà préparés par un autre launcher trouvés et réutilisés ({0}).",
   "Choose folder": "Choisir le dossier",
   "Locate core": "Localiser le cœur",
   "Fix in Settings": "Corriger dans Paramètres",

@@ -561,6 +561,8 @@ export default {
   "Searching…": "Aranıyor…",
   "Searching your drives. This can take up to two minutes.": "Sürücüleriniz aranıyor. Bu iki dakika sürebilir.",
   "No game folder was found on your drives. Choose it yourself.": "Sürücülerinizde oyun klasörü bulunamadı. Klasörü kendiniz seçin.",
+  "Looking for shaders other launchers have prepared…": "Diğer başlatıcıların hazırladığı gölgelendiriciler aranıyor…",
+  "Found and reused shaders another launcher had prepared ({0}).": "Başka bir başlatıcının hazırladığı gölgelendiriciler bulundu ve yeniden kullanıldı ({0}).",
   "Choose folder": "Klasör seç",
   "Locate core": "Çekirdeği bul",
   "Fix in Settings": "Ayarlarda düzelt",

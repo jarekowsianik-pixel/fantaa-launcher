@@ -42,6 +42,7 @@ function fixture() {
     pathsReady: () => true, pinKeys: ['frame_rate', 'display_mode', 'upscaler', 'upscaler_mode', 'frame_generation'],
     pendingEdit: undefined, invalidPath: undefined, backendText: String, isBusyProcess: () => false,
     runnerLabels: { wine: 'Wine executable', proton: 'Proton folder' },
+    reuseShaders: async () => {},
     invoke: async (key, args) => { calls.push([key, args]) },
   }
   runInNewContext(script, s)

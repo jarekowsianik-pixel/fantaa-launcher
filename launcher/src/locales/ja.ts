@@ -541,6 +541,8 @@ export default {
   "Searching…": "検索中…",
   "Searching your drives. This can take up to two minutes.": "ドライブを検索しています。最大2分かかることがあります。",
   "No game folder was found on your drives. Choose it yourself.": "ドライブにゲームフォルダーが見つかりませんでした。手動で選択してください。",
+  "Looking for shaders other launchers have prepared…": "他のランチャーが準備したシェーダーを探しています…",
+  "Found and reused shaders another launcher had prepared ({0}).": "他のランチャーが準備したシェーダーを見つけて再利用しました ({0})。",
   "Choose folder": "フォルダーを選択",
   "Locate core": "コアを指定",
   "Fix in Settings": "「設定」で修正",

@@ -561,6 +561,8 @@ export default {
   "Searching…": "جارٍ البحث…",
   "Searching your drives. This can take up to two minutes.": "جارٍ البحث في محركات الأقراص. قد يستغرق ذلك دقيقتين.",
   "No game folder was found on your drives. Choose it yourself.": "لم يُعثر على مجلد اللعبة في محركات الأقراص. اختره بنفسك.",
+  "Looking for shaders other launchers have prepared…": "جارٍ البحث عن مظلّلات جاهزة من مشغّلات أخرى…",
+  "Found and reused shaders another launcher had prepared ({0}).": "عُثر على مظلّلات جاهزة من مشغّل آخر وأُعيد استخدامها ({0}).",
   "Choose folder": "اختيار مجلد",
   "Locate core": "تحديد موقع النواة",
   "Fix in Settings": "إصلاح في «الإعدادات»",

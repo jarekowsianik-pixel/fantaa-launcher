@@ -46,6 +46,7 @@ function fixture(missing = ['streamline']) {
       for (const [id, fn] of [...timers]) { timers.delete(id); fn() }
       await tick()
     },
+    reuseShaders: async () => {},
     async invoke(command, args) {
       if (command === 'begin_runtime_batch') {
         assert.equal(args.automatic, !s.runtimeBusy)

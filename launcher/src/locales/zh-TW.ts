@@ -548,6 +548,8 @@ export default {
   "Searching…": "正在搜尋…",
   "Searching your drives. This can take up to two minutes.": "正在搜尋磁碟機，最多可能需要兩分鐘。",
   "No game folder was found on your drives. Choose it yourself.": "在磁碟機中找不到遊戲資料夾。請手動選擇。",
+  "Looking for shaders other launchers have prepared…": "正在尋找其他啟動器已準備好的著色器…",
+  "Found and reused shaders another launcher had prepared ({0}).": "已找到並重複使用其他啟動器準備好的著色器 ({0})。",
   "Choose folder": "選擇資料夾",
   "Locate core": "尋找核心",
   "Fix in Settings": "前往「設定」修正",

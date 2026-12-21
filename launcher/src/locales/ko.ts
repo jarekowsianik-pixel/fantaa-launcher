@@ -547,6 +547,8 @@ export default {
   "Searching…": "검색 중…",
   "Searching your drives. This can take up to two minutes.": "드라이브를 검색하고 있습니다. 최대 2분이 걸릴 수 있습니다.",
   "No game folder was found on your drives. Choose it yourself.": "드라이브에서 게임 폴더를 찾지 못했습니다. 직접 선택하세요.",
+  "Looking for shaders other launchers have prepared…": "다른 런처가 준비한 셰이더를 찾는 중…",
+  "Found and reused shaders another launcher had prepared ({0}).": "다른 런처가 준비한 셰이더를 찾아 재사용했습니다({0}).",
   "Choose folder": "폴더 선택",
   "Locate core": "코어 찾기",
   "Fix in Settings": "설정에서 수정",

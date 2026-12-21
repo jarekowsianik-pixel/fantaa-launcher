@@ -17,6 +17,7 @@ mod quick_play;
 mod runtimes;
 mod save_import;
 mod settings;
+mod shader_import;
 mod shortcut;
 mod updater;
 mod window_state;
@@ -1003,6 +1004,7 @@ fn main() {
             check_path,
             first_run::inspect_game_dir,
             first_run::find_game_dir,
+            shader_import::import_shader_cache,
             save_config,
             shortcut::create_desktop_shortcut,
             shortcut::remove_desktop_shortcut,

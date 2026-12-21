@@ -528,6 +528,30 @@ function renderPane(): void {
   updateChrome()
 }
 
+/** Takes over what another launcher has already prepared, once for each cache folder. */
+async function reuseShaders(): Promise<void> {
+  const { cacheDir, gameDir } = state.config.paths
+  // The backend answers at once unless there is a search to make.
+  let shown = false
+  const slow = setTimeout(() => {
+    shown = true
+    setNotice(t('Looking for shaders other launchers have prepared…'))
+  }, 400)
+  try {
+    const found = await invoke<{ shaders: number; pipelines: number } | null>('import_shader_cache', { cacheDir, gameDir })
+    clearTimeout(slow)
+    const count = found ? found.shaders + found.pipelines : 0
+    if (count) setNotice(t('Found and reused shaders another launcher had prepared ({0}).', String(count)))
+    else if (shown) setNotice()
+  } catch (error) {
+    // Reuse only saves time. The core prepares whatever is missing.
+    console.warn('Shader import failed', error)
+    if (shown) setNotice()
+  } finally {
+    clearTimeout(slow)
+  }
+}
+
 async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void> {
   const installing = kind === 'play' ? state.runtimeAuto?.active : undefined
   if (state.starting && installing) {
@@ -570,6 +594,12 @@ async function launchProcess(kind: ProcessKind, playAfter = false): Promise<void
       await flushPendingWrites()
       if (requiredSetupFailure() || state.process?.active || state.runtimeBusy || state.setupBusy || state.updateInstalling ||
           edit !== state.cacheEdit || revision !== state.updateRevision || !pathsReady(kind, state.pathStates)) return
+    }
+    if (needsCache) {
+      await reuseShaders()
+      // Paths can change while the search runs.
+      if (edit !== state.cacheEdit || revision !== state.updateRevision || state.updateInstalling ||
+          !pathsReady(kind, state.pathStates)) return
     }
     if (kind === 'shaders') setPlayWhenDone(playAfter)
     await invoke<void>('start_process', { config: state.config, kind, changes: {} })

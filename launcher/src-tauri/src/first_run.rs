@@ -54,7 +54,7 @@ pub async fn find_game_dir() -> Reply<Option<PathBuf>> {
 }
 
 #[cfg(windows)]
-fn search_roots() -> Vec<PathBuf> {
+pub(crate) fn search_roots() -> Vec<PathBuf> {
     use windows::{
         Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
         core::HSTRING,
@@ -73,7 +73,7 @@ fn search_roots() -> Vec<PathBuf> {
 
 // Linux setup already accepts a file or a parent folder and does not offer the search.
 #[cfg(not(windows))]
-fn search_roots() -> Vec<PathBuf> {
+pub(crate) fn search_roots() -> Vec<PathBuf> {
     Vec::new()
 }
 
@@ -113,7 +113,7 @@ fn search(roots: Vec<PathBuf>, deadline: Instant) -> Option<PathBuf> {
     incomplete
 }
 
-fn skipped(name: &str) -> bool {
+pub(crate) fn skipped(name: &str) -> bool {
     name.starts_with('$')
         || ["Windows", "System Volume Information", "node_modules", ".git"]
             .iter()
