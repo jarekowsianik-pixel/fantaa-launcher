@@ -53,7 +53,7 @@ import {
   isValidHex,
   resolveEffectiveTokens,
 } from './palette'
-import { changePath, pickPath, refreshReady, resolveCoreMismatch } from './paths'
+import { changePath, findGame, pickPath, refreshReady, resolveCoreMismatch } from './paths'
 import { applyConsoleProfile, applyPreset, smartFrameGeneration } from './graphics-presets'
 import { clearTrimUndo } from './vram-fit'
 import { refreshSettings, saveConfig, saveTitleSetting } from './persistence'
@@ -168,7 +168,7 @@ function wireEvents(): void {
         state.capturingBind = null
         selectTab(button.dataset.tab, button.getAttribute('role') !== 'tab')
       } else if (button.dataset.onboard) {
-        await runFirstRunAction(button, pickPath, launchProcess)
+        await runFirstRunAction(button, pickPath, launchProcess, findGame)
       } else if (button.dataset.shortcut) {
         await editShortcut(button.dataset.shortcut, flushPendingWrites)
       } else if (button.dataset.action) {

@@ -33,3 +33,31 @@ jobs:
           name: fantaa-launcher-win64
           path: |
             launcher/src-tauri/target/release/*.exe
+
+  test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+          package_json_file: launcher/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.98.1"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: launcher/src-tauri
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+        if: always()
+      - run: cargo test --locked --no-fail-fast
+        if: always()
+        working-directory: launcher/src-tauri

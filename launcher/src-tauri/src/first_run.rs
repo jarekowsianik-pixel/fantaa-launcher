@@ -1,11 +1,12 @@
 //! Read-only setup hints. Only the normal path checks determine launch readiness.
 use std::{
+    collections::VecDeque,
     fs::{self, File},
     io::{BufReader, Read, Seek, SeekFrom},
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
 
-#[cfg(any(test, windows))]
 use crate::config;
 use crate::{Reply, reply};
 use quick_xml::{Reader, events::Event};
@@ -37,6 +38,86 @@ pub(crate) fn resolve_game_path(path: PathBuf) -> Reply<(PathBuf, PathBuf)> {
         let file = path.join(config::GAME_EXE);
         Ok((path, file))
     }
+}
+
+/// Deep enough for a library folder inside a user folder, without reading whole
+/// source trees and backups down to their leaves.
+const SEARCH_DEPTH: usize = 8;
+const SEARCH_TIME: Duration = Duration::from_secs(120);
+
+/// Looks for the game on local drives. Reads folder names only and changes nothing.
+#[tauri::command]
+pub async fn find_game_dir() -> Reply<Option<PathBuf>> {
+    tauri::async_runtime::spawn_blocking(|| search(search_roots(), Instant::now() + SEARCH_TIME))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+fn search_roots() -> Vec<PathBuf> {
+    use windows::{
+        Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
+        core::HSTRING,
+    };
+    // Fixed drives include external disks. Network shares and card readers can
+    // block for a long time or ask for a disk.
+    const DRIVE_FIXED: u32 = 3;
+    let present = unsafe { GetLogicalDrives() };
+    (0..26u8)
+        .filter(|bit| present & (1 << bit) != 0)
+        .map(|bit| format!("{}:\\", char::from(b'A' + bit)))
+        .filter(|root| unsafe { GetDriveTypeW(&HSTRING::from(root.as_str())) } == DRIVE_FIXED)
+        .map(PathBuf::from)
+        .collect()
+}
+
+// Linux setup already accepts a file or a parent folder and does not offer the search.
+#[cfg(not(windows))]
+fn search_roots() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+/// Breadth first, so a game near a drive root is found before deep folders are read.
+/// A complete copy wins over one that lacks the files the game needs at start.
+fn search(roots: Vec<PathBuf>, deadline: Instant) -> Option<PathBuf> {
+    let mut queue: VecDeque<(PathBuf, usize)> = roots.into_iter().map(|root| (root, 0)).collect();
+    let mut incomplete = None;
+    while let Some((dir, depth)) = queue.pop_front() {
+        if Instant::now() >= deadline {
+            break;
+        }
+        // Folders without read access are normal here.
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut found = false;
+        for entry in entries.flatten() {
+            // Links and junctions are neither, so a cycle cannot trap the search.
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            let name = entry.file_name();
+            if kind.is_file() {
+                found |= name.eq_ignore_ascii_case(config::GAME_EXE);
+            } else if kind.is_dir() && depth < SEARCH_DEPTH && !skipped(&name.to_string_lossy()) {
+                queue.push_back((entry.path(), depth + 1));
+            }
+        }
+        if found {
+            if crate::pcsetup::has_game_files(&dir) {
+                return Some(dir);
+            }
+            incomplete.get_or_insert(dir);
+        }
+    }
+    incomplete
+}
+
+fn skipped(name: &str) -> bool {
+    name.starts_with('$')
+        || ["Windows", "System Volume Information", "node_modules", ".git"]
+            .iter()
+            .any(|skip| name.eq_ignore_ascii_case(skip))
 }
 
 fn inspect(path: &Path) -> Reply<Option<String>> {
@@ -128,6 +209,33 @@ mod tests {
             assert_eq!(resolve_game_path(path.to_owned()).unwrap(), (game.clone(), file.to_owned()));
             assert_eq!(inspect(path).unwrap(), None);
         }
+    }
+
+    #[test]
+    fn search_prefers_a_complete_copy_and_ignores_system_folders() {
+        let temp = tempfile::tempdir().unwrap();
+        let later = || Instant::now() + Duration::from_secs(60);
+        let roots = || vec![temp.path().join("missing drive"), temp.path().to_owned()];
+        let copy = |dir: &str| {
+            let dir = temp.path().join(dir);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join(config::GAME_EXE), b"MZ").unwrap();
+            dir
+        };
+        assert_eq!(search(roots(), later()), None);
+        copy("$Recycle.Bin/game");
+        copy("windows/game");
+        copy("1/2/3/4/5/6/7/8/9");
+        assert_eq!(search(roots(), later()), None);
+        let partial = copy("partial");
+        assert_eq!(search(roots(), later()), Some(partial));
+        let full = copy("Games/My library/game");
+        fs::write(full.join("appdata0.rpf"), []).unwrap();
+        let data = full.join("data/ttdb/graphics");
+        fs::create_dir_all(&data).unwrap();
+        fs::write(data.join("ttdb_graphics.ttpf"), []).unwrap();
+        assert_eq!(search(roots(), later()), Some(full));
+        assert_eq!(search(roots(), Instant::now()), None);
     }
 
     #[test]

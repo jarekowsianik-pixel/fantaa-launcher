@@ -50,7 +50,7 @@ test('first install keeps optional steps on Play without blocking it or requirin
   assert.equal(s.showFirstRun(), true)
   assert.equal(s.firstRunReady(), true)
   assert.equal(s.firstRunPlayHint(), 'Finish setup to play')
-  assert.equal(s.firstRunSubtitle(), 'VODKA finds most things on its own.')
+  assert.equal(s.firstRunSubtitle(), 'FANTAA finds most things on its own.')
   const html = s.renderFirstRunSetup()
   assert.equal(html.match(/<li /g).length, 4)
   assert.equal(html.match(/aria-current="step"/g).length, 1)
@@ -302,10 +302,10 @@ test('shortcut actions wait for pending settings, prevent double clicks and repo
   flush.resolve()
   await creating
   assert.deepEqual(calls, ['create'])
-  assert.equal(s.toast.textContent, 'Shortcut "VODKA" created on the desktop')
+  assert.equal(s.toast.textContent, 'Shortcut "FANTAA" created on the desktop')
   s.createDesktopShortcut = async () => 'updated'
   await s.editShortcut('create', () => {})
-  assert.equal(s.toast.textContent, 'Shortcut "VODKA" updated on the desktop')
+  assert.equal(s.toast.textContent, 'Shortcut "FANTAA" updated on the desktop')
   for (const [result, expected] of [['removed', 'Desktop shortcut removed'], ['absent', 'No quick-play shortcut found']]) {
     s.removeDesktopShortcut = async () => result
     await s.editShortcut('remove', () => {})
@@ -315,4 +315,28 @@ test('shortcut actions wait for pending settings, prevent double clicks and repo
   await s.editShortcut('remove', () => {})
   assert.equal(s.notice.text, 'Permission denied')
   assert.ok(s.buttons.every(b => !b.disabled))
+})
+
+test('automatic search offers a busy state, reports a miss and never replaces a chosen game', async () => {
+  const s = fixture()
+  assert.doesNotMatch(s.renderFirstRunSetup(), /find-game/)
+  s.ready = false
+  s.pathStates.gameDir = { state: 'error', detail: 'Missing files' }
+  s.isBusyProcess = () => false
+  assert.match(s.renderFirstRunSetup(), /data-onboard="findGame">/)
+  let during
+  const find = async () => {
+    during = s.renderFirstRunSetup()
+    s.setNotice('Nothing <found>', true)
+    return false
+  }
+  await s.runFirstRunAction({ dataset: { onboard: 'findGame' } }, () => assert.fail('opened the picker'), s.prepare, find)
+  assert.match(during, /data-onboard="findGame" disabled>/)
+  assert.match(during, /Searching your drives/)
+  const after = s.renderFirstRunSetup()
+  assert.match(after, /Nothing &lt;found&gt;/)
+  assert.match(after, /Find automatically/)
+  assert.equal(s.setupBusy, null)
+  s.boot.platform = { pickers: [['gameDir', 'fileOrDirectory']], runnerChoices: [] }
+  assert.doesNotMatch(s.renderFirstRunSetup(), /find-game/)
 })

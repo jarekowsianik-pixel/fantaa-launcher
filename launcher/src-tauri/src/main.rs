@@ -1002,6 +1002,7 @@ fn main() {
             hardware_info,
             check_path,
             first_run::inspect_game_dir,
+            first_run::find_game_dir,
             save_config,
             shortcut::create_desktop_shortcut,
             shortcut::remove_desktop_shortcut,

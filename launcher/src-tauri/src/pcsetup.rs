@@ -531,6 +531,10 @@ const GAME_FILES: &[(&str, &str)] = &[
     ),
 ];
 
+pub(crate) fn has_game_files(game_dir: &Path) -> bool {
+    GAME_FILES.iter().all(|(path, _)| game_dir.join(path).is_file())
+}
+
 pub(crate) fn check_game_files(game_dir: &Path) -> Check {
     use crate::config::GAME_EXE;
 

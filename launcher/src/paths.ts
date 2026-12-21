@@ -240,6 +240,19 @@ async function pickPath(key: keyof Paths | 'mfgUnlocker'): Promise<boolean | und
   return changePath(key, chosen)
 }
 
+/** Searches local drives. False means nothing was found or the found folder was rejected. */
+async function findGame(): Promise<boolean | undefined> {
+  if (state.updateInstalling) return
+  const revision = state.updateRevision
+  const found = await invoke<string | null>('find_game_dir')
+  if (revision !== state.updateRevision) return
+  if (!found) {
+    setNotice(t('No game folder was found on your drives. Choose it yourself.'), true)
+    return false
+  }
+  return changePath('gameDir', found)
+}
+
 export async function resolveCoreMismatch(action: string): Promise<void> {
   const pair = state.coreMismatch
   if (!pair || state.pairingBusy || state.updateInstalling || state.editingProfile || state.pendingPaths?.size) return
@@ -266,4 +279,4 @@ export async function resolveCoreMismatch(action: string): Promise<void> {
   }
 }
 
-export { changePath, pickPath, refreshReady }
+export { changePath, findGame, pickPath, refreshReady }

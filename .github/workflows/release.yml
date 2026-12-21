@@ -65,7 +65,7 @@ jobs:
           Sub 'Cargo.lock' '(name = "larp"\r?\nversion = ")[^"]+' "`${1}$v"
           Sub 'launcher/src-tauri/tauri.conf.json' '"version": "[^"]+"' "`"version`": `"$v`""
           Sub 'launcher/package.json' '"version": "[^"]+"' "`"version`": `"$v`""
-          $msg = (git log -1 --pretty=%B).Trim()
+          $msg = ((git log -1 --pretty=%B) -notmatch "^Co-Authored-By:" -join "`n").Trim()
           $c = [IO.File]::ReadAllText('CHANGELOG.md')
           $rest = $c.Substring($c.IndexOf("`n") + 1)
           $new = "# Changelog`n`n## $v - FANTAA update`n`n$msg`n" + $rest

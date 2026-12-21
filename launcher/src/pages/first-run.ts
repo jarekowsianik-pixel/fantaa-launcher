@@ -19,6 +19,7 @@ type SetupPath = 'gameDir' | 'larpExe'
 type Step = 'done' | 'now' | 'later'
 type PickPath = (key: SetupPath) => Promise<boolean | undefined>
 type Prepare = (kind: 'shaders') => Promise<void>
+type FindGame = () => Promise<boolean | undefined>
 
 let saves: { destination: string; result: ImportResult | null } | undefined
 let pathError: { key: SetupPath; message: string } | undefined
@@ -26,6 +27,7 @@ let importError: { destination: string; message: string } | undefined
 let prepareError: string | undefined
 let selectedSource: string | undefined
 let finishing = false
+let searching = false
 
 // The two optional steps remain visible after path validation enables Play.
 export function showFirstRun(): boolean {
@@ -109,14 +111,20 @@ function pathStep(key: SetupPath, current: boolean): string {
   const error = pathError?.key === key ? pathError.message : check.state === 'error' ? check.detail : ''
   const detail = done
     ? `<small><bdi dir="ltr" class="save-path">${esc(path)}</bdi>${check.version ? ' · ' + tx('Version {0}', check.version) : ''}</small>`
+    : game && searching ? `<small role="status">${tx('Searching your drives. This can take up to two minutes.')}</small>`
     : checking ? `<small>${tx('Checking…')}</small>`
     : error ? '' : `<small>${file ? tx('Choose the game executable or its folder') : game ? tx('Select the folder where the game is installed.') : tx('Choose the FANTAA core from your installation.')}</small>`
   if (fixed && !done) {
     return step(2, current ? 'now' : 'later', title, checking ? detail : errorLine(error || t('Check the bundled core and extract the complete archive.')),
       facts.runtimeDir && !checking ? `<button type="button" class="btn sm" data-runner-action="repair"${runnerBlocked() ? ' disabled' : ''}>${tx('Use bundled core')}</button>` : '')
   }
-  const button = !game && (done || !current || checking) ? '' : `
-    <button type="button" class="btn sm${done ? ' ghost' : ' primary'}" id="${game ? 'choose-game' : 'choose-core'}"
+  // Linux setup resolves files and parent folders itself.
+  const find = game && !done && !facts ? `
+    <button type="button" class="btn sm primary" id="find-game" data-onboard="findGame"${setupBlocked('findGame') ? ' disabled' : ''}>
+      ${icons.search}${searching ? tx('Searching…') : tx('Find automatically')}
+    </button>` : ''
+  const button = !game && (done || !current || checking) ? '' : find + `
+    <button type="button" class="btn sm${done || find ? ' ghost' : ' primary'}" id="${game ? 'choose-game' : 'choose-core'}"
       data-onboard="${key}"${setupBlocked(key) ? ' disabled' : ''}>
       ${done ? tx('Change') : icons.folder + (game ? tx('Choose folder') : tx('Locate core'))}
     </button>${file ? `<button type="button" class="btn sm" data-runner-action="gameFile"${runnerBlocked() ? ' disabled' : ''}>${tx('Choose file')}</button>` : ''}`
@@ -258,23 +266,27 @@ export function firstRunProcessChanged(): void {
   else redrawSetup()
 }
 
-export async function runFirstRunAction(button: HTMLButtonElement, pick: PickPath, prepare: Prepare): Promise<void> {
+export async function runFirstRunAction(button: HTMLButtonElement, pick: PickPath, prepare: Prepare, findGame?: FindGame): Promise<void> {
   const action = button.dataset.onboard
   if (!action || state.tab !== 'Play' || setupBlocked(action)) return
-  if (action === 'gameDir' || action === 'larpExe') {
+  if (action === 'gameDir' || action === 'larpExe' || (action === 'findGame' && findGame)) {
+    const key = action === 'larpExe' ? action : 'gameDir'
     pathError = undefined
     state.setupBusy = 'setup-path'
-    views.updateChrome()
+    searching = action === 'findGame'
+    if (searching) redrawSetup()
+    else views.updateChrome()
     try {
       const before = state.notice
-      if (await pick(action) === false) {
+      if (await (searching ? findGame!() : pick(key)) === false) {
         const message = takeStepError(before)
-        if (message) pathError = { key: action, message }
+        if (message) pathError = { key, message }
       }
     } catch (error) {
-      pathError = { key: action, message: String(error) }
+      pathError = { key, message: String(error) }
     } finally {
       state.setupBusy = null
+      searching = false
       const next = state.ready
         ? state.saveSources?.length ? 'setup-import' : 'setup-skip'
         : state.pathStates.gameDir.state === 'ok' ? 'choose-core' : 'choose-game'
