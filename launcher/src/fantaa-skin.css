@@ -34,7 +34,7 @@
   aspect-ratio: 433 / 310;
   background-image: url('/brand/fantaa-slogan.webp');
   background-size: 100% 100%;
-  opacity: 0.9;
+  opacity: 0.8;
   -webkit-mask-image: linear-gradient(0deg, #000 70%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 35%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(0deg, #000 70%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 35%);
@@ -50,7 +50,7 @@
 .app-frame .top,
 .app-frame .tabs { padding-inline-start: calc(var(--fantaa-art) + 14px); }
 .app-frame .canvas { background: transparent; }
-.app-frame .canvas-inner { padding-inline-start: calc(var(--fantaa-art) + 14px); }
+.app-frame .canvas .canvas-inner { padding-inline-start: calc(var(--fantaa-art) + 18px) !important; }
 
 /* top nav: rounded, upright, orange slab */
 .app-frame .nv {
@@ -129,7 +129,7 @@
 @media (max-width: 900px) {
   .app-frame::before, .app-frame::after { display: none; }
   .app-frame .top, .app-frame .tabs { padding-inline-start: var(--gutter); }
-  .app-frame .canvas-inner { padding-inline-start: var(--content-inset); }
+  .app-frame .canvas .canvas-inner { padding-inline-start: var(--content-inset) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-frame * { transition: none !important; animation: none !important; }
