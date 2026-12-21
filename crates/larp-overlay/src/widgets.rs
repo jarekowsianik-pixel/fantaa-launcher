@@ -314,6 +314,47 @@ pub fn meter(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32, acce
     canvas.rounded(filled, METER_RADIUS, if accent { theme.accent } else { theme.fg });
 }
 
+/// A bar that fills like a bottle: juice with bubbles behind a slice of orange.
+pub fn juice(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32) {
+    let radius = rect.height / 2.0;
+    let middle = rect.center().y;
+    canvas.rounded(rect, radius, theme.surface);
+    canvas.outline(rect, radius, 1.0, theme.line_strong);
+    // The slice stays inside the bar's ends and covers the juice's edge.
+    let slice = rect.height * 0.8;
+    let tip = rect.x + slice + (rect.width - 2.0 * slice) * unit(fraction);
+    let filled = Rect { width: tip - rect.x, ..rect };
+    let shine = Rgb::hex(0xffc94d);
+    canvas.slab_upright(filled, radius, theme.accent.mix(shine, 0.7), theme.accent);
+    // Fixed places, so filling only uncovers them.
+    let mut x = rect.x + 12.0;
+    for (step, height, size) in [(17.0, 0.3, 1.6), (23.0, -0.25, 1.1), (14.0, 0.05, 2.1), (27.0, -0.3, 1.4)]
+        .into_iter()
+        .cycle()
+    {
+        if x + size + slice > tip {
+            break;
+        }
+        canvas.circle(Point::new(x, middle + height * radius * 1.6), size, theme.accent.mix(WHITE, 0.6));
+        x += step;
+    }
+    let center = Point::new(tip, middle);
+    canvas.circle(center, slice + 1.5, theme.bg);
+    canvas.circle(center, slice, theme.accent);
+    canvas.circle(center, slice * 0.82, Rgb::hex(0xfff3dc));
+    const WEDGES: usize = 8;
+    for wedge in 0..WEDGES {
+        let turn = std::f32::consts::TAU / WEDGES as f32;
+        let at = wedge as f32 * turn;
+        let spot = |angle: f32, reach: f32| {
+            Point::new(center.x + angle.cos() * reach * slice, center.y + angle.sin() * reach * slice)
+        };
+        canvas.polygon(&[
+            spot(at + turn / 2.0, 0.14), spot(at + turn * 0.13, 0.7), spot(at + turn / 2.0, 0.76), spot(at + turn * 0.87, 0.7),
+        ], theme.accent.mix(shine, 0.25));
+    }
+}
+
 const SEGMENT_RADIUS: f32 = 3.0;
 const SEGMENT_GAP: f32 = 1.0;
 const MARK_WIDTH: f32 = 3.0;

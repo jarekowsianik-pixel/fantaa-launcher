@@ -209,6 +209,11 @@ impl Canvas {
         self.draw_rect(rect, radius, 0.0, SLANT, top, bottom, 255);
     }
 
+    /// A shaded shape like [`Self::slab`], without the lean.
+    pub fn slab_upright(&mut self, rect: Rect, radius: f32, top: Rgb, bottom: Rgb) {
+        self.draw_rect(rect, radius, 0.0, 0.0, top, bottom, 255);
+    }
+
     fn draw_rect(&mut self, rect: Rect, radius: f32, stroke: f32, skew: f32, top: Rgb, bottom: Rgb, alpha: u8) {
         let s = self.scale;
         let (l, r) = (rect.x * s, rect.right() * s);

@@ -36,11 +36,15 @@ impl Notice {
         if matches!(self, Self::Warning { .. }) {
             warning_icon(&mut canvas, theme, height);
         }
+        if matches!(self, Self::Progress { .. }) {
+            widgets::logo(&mut canvas, LOGO, LOGO_SIZE);
+        }
         for line in layout.lines {
             let colour = match line.tone {
                 Tone::Normal => theme.fg,
                 Tone::Muted => theme.muted,
                 Tone::Warning => theme.warn,
+                Tone::Accent => theme.accent,
             };
             canvas.text(line.at, &line.text, line.style, colour);
         }
@@ -48,7 +52,7 @@ impl Notice {
             widgets::key_hint(&mut canvas, theme, at, hint);
         }
         if let Some((rect, fraction)) = layout.meter {
-            widgets::meter(&mut canvas, theme, rect, fraction, true);
+            widgets::juice(&mut canvas, theme, rect, fraction);
         }
         canvas.finish(10.0)
     }
@@ -70,6 +74,7 @@ enum Tone {
     Normal,
     Muted,
     Warning,
+    Accent,
 }
 
 struct Line {
@@ -178,17 +183,23 @@ fn limiter(limit: &Limiter, most: f32) -> Layout<'_> {
     layout
 }
 
+const LOGO: Point = Point::new(18.0, 17.0);
+const LOGO_SIZE: f32 = 42.0;
+
 fn progress(headline: &str, detail: Option<&str>, done: Option<(u64, u64)>, warning: Option<&str>) -> Layout<'static> {
-    const TITLE: TextStyle = TextStyle::new(Face::Heading, 17.0);
+    const TITLE: TextStyle = TextStyle::new(Face::Heading, 16.0);
+    const FIGURE: TextStyle = TextStyle::new(Face::ItalicBlack, 22.0);
     const SMALL: TextStyle = TextStyle::new(Face::Regular, 14.0);
     const PAD: f32 = 18.0;
-    const WIDTH: f32 = 400.0 - 2.0 * PAD;
+    const LEFT: f32 = LOGO.x + LOGO_SIZE + 13.0;
+    const PANEL: f32 = 456.0;
+    const WIDTH: f32 = PANEL - LEFT - PAD;
     let mut layout = Layout::default();
     let mut title_width = WIDTH;
     let mut y = 38.0;
     fn paragraph(layout: &mut Layout<'_>, content: &str, tone: Tone, y: &mut f32) {
         for line in text::wrap(content, SMALL, WIDTH, 2) {
-            layout.line(PAD, *y + 10.0, line, SMALL, tone);
+            layout.line(LEFT, *y + 10.0, line, SMALL, tone);
             *y += 20.0;
         }
     }
@@ -198,20 +209,20 @@ fn progress(headline: &str, detail: Option<&str>, done: Option<(u64, u64)>, warn
     if let Some((ready, total)) = done.filter(|&(_, total)| total > 0) {
         let ready = ready.min(total);
         let percent = format!("{}%", u128::from(ready) * 100 / u128::from(total));
-        let x = PAD + WIDTH - text::measure(&percent, TITLE);
-        title_width = x - PAD - 10.0;
-        layout.line(x, 25.0, percent, TITLE, Tone::Normal);
+        let x = PANEL - PAD - text::measure(&percent, FIGURE);
+        title_width = x - LEFT - 10.0;
+        layout.line(x, 27.0, percent, FIGURE, Tone::Accent);
         let counts = format!("{} of {} pipelines ready", count(ready), count(total));
         paragraph(&mut layout, &counts, Tone::Muted, &mut y);
-        layout.meter = Some((Rect::new(PAD, y + 10.0, WIDTH, 6.0), ready as f32 / total as f32));
-        y += 16.0;
+        layout.meter = Some((Rect::new(PAD, y + 14.0, PANEL - 2.0 * PAD, 14.0), ready as f32 / total as f32));
+        y += 32.0;
     }
-    layout.line(PAD, 25.0, text::fit(headline, TITLE, title_width), TITLE, Tone::Normal);
+    layout.line(LEFT, 27.0, text::fit(headline, TITLE, title_width), TITLE, Tone::Normal);
     if let Some(warning) = warning {
         y += 6.0;
         paragraph(&mut layout, warning, Tone::Warning, &mut y);
     }
-    layout.size = Size::new(400.0, y + 16.0);
+    layout.size = Size::new(PANEL, y.max(LOGO.y + LOGO_SIZE) + 16.0);
     layout
 }
 
@@ -295,7 +306,21 @@ mod tests {
             let view = notice(Some((ready, total)));
             let layout = view.layout(1280.0);
             assert!((0.0..=1.0).contains(&layout.meter.unwrap().1));
-            assert!(layout.lines.iter().all(|line| line.at.x + text::measure(&line.text, line.style) <= 400.0));
+            assert!(layout.lines.iter().all(|line| line.at.x + text::measure(&line.text, line.style) <= 456.0));
+            check_picture(&view, 1280.0);
+        }
+    }
+
+    #[test]
+    fn progress_keeps_its_whole_headline_when_complete() {
+        for headline in ["Loading shaders from the cache", "Preparing shaders"] {
+            let view = Notice::Progress { headline: headline.into(), detail: None, done: Some((83_487, 83_487)), warning: None };
+            let layout = view.layout(1280.0);
+            assert!(layout.lines.iter().any(|line| line.text == headline), "{headline}");
+            assert!(layout.lines.iter().any(|line| line.text == "100%"));
+        }
+        for ready in [0, 1, 50, 99, 100] {
+            let view = Notice::Progress { headline: "Preparing shaders".into(), detail: None, done: Some((ready, 100)), warning: None };
             check_picture(&view, 1280.0);
         }
     }
