@@ -52,7 +52,11 @@
 .app-frame .canvas { background: transparent; }
 .app-frame .canvas .canvas-inner {
   margin-inline-start: calc(var(--fantaa-art) + 6px);
-  padding-inline-start: var(--content-inset) !important;
+  margin-inline-end: 12px;
+  width: auto;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: var(--content-inset) 24px !important;
   background: rgba(9, 16, 40, 0.88);
   border: 1px solid #22305c;
   border-radius: 16px;
