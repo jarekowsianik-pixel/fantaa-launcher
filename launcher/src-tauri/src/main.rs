@@ -735,7 +735,7 @@ async fn install_update(
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
-    ("releases", "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases"),
+    ("releases", "https://github.com/owsian-pl/fantaa-launcher/releases"),
     ("report-issue", diagnostics::ISSUE_URL),
     ("discord", "https://discord.gg/NWCSrueDg"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),

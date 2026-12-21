@@ -21,7 +21,7 @@ mod history;
 mod install;
 pub use history::previous_releases;
 
-pub const REPO: &str = "jarekowsianik-pixel/fantaa-launcher";
+pub const REPO: &str = "owsian-pl/fantaa-launcher";
 
 /// Read the release stamp without executing the configured runtime.
 pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
@@ -58,15 +58,15 @@ impl Source {
 
     fn api(self) -> &'static str {
         match self {
-            Source::GitHub => "https://api.github.com/repos/jarekowsianik-pixel/fantaa-launcher/releases",
-            Source::Mirror => "https://git.gtahub.st/api/v1/repos/jarekowsianik-pixel/fantaa-launcher/releases",
+            Source::GitHub => "https://api.github.com/repos/owsian-pl/fantaa-launcher/releases",
+            Source::Mirror => "https://git.gtahub.st/api/v1/repos/owsian-pl/fantaa-launcher/releases",
         }
     }
 
     fn page(self) -> String {
         match self {
             Source::GitHub => format!("https://github.com/{REPO}/releases"),
-            Source::Mirror => "https://git.gtahub.st/jarekowsianik-pixel/fantaa-launcher/releases".to_owned(),
+            Source::Mirror => "https://git.gtahub.st/owsian-pl/fantaa-launcher/releases".to_owned(),
         }
     }
 }
@@ -975,7 +975,7 @@ mod tests {
             if attempts.len() == 1 {
                 return Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into());
             }
-            let base = "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7";
+            let base = "https://github.com/owsian-pl/fantaa-launcher/releases/download/v0.7.7";
             assert_eq!(info.asset_url, Some(format!("{base}/{ASSET_NAME}")));
             assert_eq!(info.checksums_url, Some(format!("{base}/{CHECKSUMS_NAME}")));
             assert!(allowed_update_url(info.asset_url.as_deref().unwrap()));
@@ -986,7 +986,7 @@ mod tests {
         .unwrap();
         assert_eq!(attempts, ["git.gtahub.st", "GitHub"]);
         assert_eq!(info.source, "GitHub");
-        assert_eq!(info.release_url, "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/tag/v0.7.7");
+        assert_eq!(info.release_url, "https://github.com/owsian-pl/fantaa-launcher/releases/tag/v0.7.7");
         assert_eq!(info.latest_version, "0.7.7");
         assert_eq!(info.notes, "notes");
     }
@@ -1726,12 +1726,12 @@ mod tests {
     #[test]
     fn allowed_github_hosts_rejects_untrusted_urls() {
         assert!(allowed_update_url(
-            "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.2.0/vodka-win64.zip"
+            "https://github.com/owsian-pl/fantaa-launcher/releases/download/v0.2.0/vodka-win64.zip"
         ));
         assert!(allowed_update_url(
             "https://objects.githubusercontent.com/abc/vodka-win64.zip"
         ));
-        assert!(!allowed_update_url("http://github.com/jarekowsianik-pixel/fantaa-launcher"));
+        assert!(!allowed_update_url("http://github.com/owsian-pl/fantaa-launcher"));
         assert!(allowed_update_url(
             "https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"
         ));
@@ -1751,7 +1751,7 @@ mod tests {
             ("v0.7.6", "14986", CHECKSUMS_NAME),
         ] {
             let original = url(&format!(
-                "https://git.gtahub.st/jarekowsianik-pixel/fantaa-launcher/releases/download/{tag}/{name}"
+                "https://git.gtahub.st/owsian-pl/fantaa-launcher/releases/download/{tag}/{name}"
             ));
             let attachment = url(&format!(
                 "https://lucia.st/git/skuza/vodka/{tag}/{id}/{name}"
@@ -1782,7 +1782,7 @@ mod tests {
     #[test]
     fn mirror_redirect_cannot_switch_host_release_or_file() {
         let previous = [url(
-            "https://git.gtahub.st/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
+            "https://git.gtahub.st/owsian-pl/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
         )];
         for target in [
             "http://lucia.st/git/skuza/vodka/v0.7.7/16108/SHA256SUMS.txt",
@@ -1803,7 +1803,7 @@ mod tests {
         for target in [
             "https://lucia.st/git/skuza/vodka/v0.7.6/14986/SHA256SUMS.txt",
             "https://lucia.st/git/skuza/vodka/v0.7.7/16105/vodka-win64.zip",
-            "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
+            "https://github.com/owsian-pl/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
         ] {
             assert!(!allowed_redirect(&previous, &url(target)), "{target}");
         }
@@ -1813,20 +1813,20 @@ mod tests {
     fn mirror_attachment_is_terminal_and_cannot_serve_metadata_or_github() {
         let attachment = url("https://lucia.st/git/skuza/vodka/v0.7.7/16108/SHA256SUMS.txt");
         for original in [
-            "https://git.gtahub.st/api/v1/repos/jarekowsianik-pixel/fantaa-launcher/releases/latest",
-            "https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
+            "https://git.gtahub.st/api/v1/repos/owsian-pl/fantaa-launcher/releases/latest",
+            "https://github.com/owsian-pl/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt",
         ] {
             assert!(!allowed_redirect(&[url(original)], &attachment));
         }
         let mirror =
-            url("https://git.gtahub.st/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt");
+            url("https://git.gtahub.st/owsian-pl/fantaa-launcher/releases/download/v0.7.7/SHA256SUMS.txt");
         assert!(!allowed_redirect(&[mirror.clone(), attachment], &mirror));
     }
 
     #[test]
     fn github_redirects_check_each_hop_and_stop_at_ten() {
         let github =
-            url("https://github.com/jarekowsianik-pixel/fantaa-launcher/releases/download/v0.7.7/vodka-win64.zip");
+            url("https://github.com/owsian-pl/fantaa-launcher/releases/download/v0.7.7/vodka-win64.zip");
         let cdn = url("https://release-assets.githubusercontent.com/asset?sig=test");
         assert!(allowed_redirect(std::slice::from_ref(&github), &cdn));
         assert!(allowed_redirect(&vec![github.clone(); 10], &cdn));
