@@ -629,7 +629,8 @@ fn play_and_preparation_keep_dlss_frame_generation_ready_while_it_is_off() {
         fs::write(root.join(dir).join(file), b"marker").unwrap();
     }
     type Arch = fn() -> Option<String>;
-    let older: [Arch; 3] = [|| Some("turing".into()), || Some("ampere".into()), || Some("ada".into())];
+    let older: [Arch; 2] = [|| Some("turing".into()), || Some("ampere".into())];
+    let rtx40: Arch = || Some("ada".into());
     let others: [Arch; 3] = [
         || Some("blackwell".into()),
         || Some("unknown".into()),
@@ -666,6 +667,13 @@ fn play_and_preparation_keep_dlss_frame_generation_ready_while_it_is_off() {
                 );
                 assert!(child_env(&child, "LARP_DLSS_INT8_FG").is_none());
             }
+            // RTX 40 stands by too, but never beside openNR, which pauses with it.
+            let child = prepare_command_for_gpu(&cfg, root, kind, None, rtx40).unwrap();
+            assert_eq!(
+                child_env(&child, "LARP_MFG_UNLOCKER"),
+                (ready && neural == "off").then_some(unlocker.as_os_str()),
+                "ada {label}"
+            );
             for arch in others {
                 let child = prepare_command_for_gpu(&cfg, root, kind, None, arch).unwrap();
                 assert!(child_env(&child, "LARP_MFG_UNLOCKER").is_none(), "{label}");

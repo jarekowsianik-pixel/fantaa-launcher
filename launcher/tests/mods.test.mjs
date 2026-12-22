@@ -107,7 +107,7 @@ test('DLSS providers and openNR warnings track the selected generation path, inc
 })
 
 // The same table as dlss_fg_runtime in the launcher backend.
-test('a launch loads the RTX 20/30 hook while frame generation is off or FSR generates', () => {
+test('a launch loads the RTX 20/30/40 hook while frame generation is off or FSR generates', () => {
   const hooks = (arch, cases) => {
     for (const [multiplier, generator, neural, expected] of cases) {
       const label = [arch, multiplier, generator, neural].join('/')
@@ -131,11 +131,17 @@ test('a launch loads the RTX 20/30 hook while frame generation is off or FSR gen
       assert.equal(launchHook(arch, true, '2x', 'xess', neural), 'none')
     }
   }
+  // RTX 40 keeps it loaded at native 2x too, so F10 can switch to 3x and 4x live.
   for (const arch of ['ada', 'rtx40']) {
     hooks(arch, [
-      ['off', 'dlss', false, 'none'], ['2x', 'dlss', false, 'none'], ['3x', 'dlss', false, 'unlocker'],
-      ['4x', 'default', true, 'unlocker'], ['4x', 'fsr', false, 'none'],
+      ['off', 'dlss', false, 'unlocker'], ['2x', 'dlss', false, 'unlocker'], ['3x', 'dlss', false, 'unlocker'],
+      ['4x', 'default', true, 'unlocker'], ['4x', 'fsr', false, 'unlocker'], ['2x', 'xess', false, 'none'],
+      // openNR pauses with it, so only a saved 3x or 4x loads it then.
+      ['2x', 'dlss', true, 'none'], ['off', 'default', true, 'none'],
     ])
+    // DLSS INT8 upscaling has its own NGX hook, so the standby stays out.
+    for (const multiplier of ['off', '2x']) assert.equal(launchHook(arch, true, multiplier, 'dlss', false), 'none')
+    assert.equal(launchHook(arch, true, '3x', 'dlss', false), 'unlocker')
   }
   for (const arch of ['blackwell', 'rtx50', 'rdna3', undefined]) {
     for (const multiplier of ['off', '2x', '4x']) assert.equal(launchHook(arch, false, multiplier), 'none')
@@ -161,7 +167,11 @@ test('the plan installs what a standby hook needs for the live switch in F10', (
     // Streamline stays out of an XeSS run.
     assert.deepEqual(plan(arch, { generation: '2x', generator: 'xess' }), ['xess'])
   }
-  for (const arch of ['ada', 'blackwell', 'unknown', undefined]) {
+  // RTX 40 stands by for 3x and 4x, except beside INT8 upscaling or openNR.
+  assert.deepEqual(plan('ada', {}), ['streamline', 'mfg'])
+  assert.deepEqual(plan('ada', { int8: true }), [])
+  assert.deepEqual(plan('ada', { neuralRendering: true }), [])
+  for (const arch of ['blackwell', 'unknown', undefined]) {
     assert.deepEqual(plan(arch, {}), [], arch)
     assert.deepEqual(plan(arch, { int8: true }), [], arch)
   }
@@ -170,7 +180,7 @@ test('the plan installs what a standby hook needs for the live switch in F10', (
 
 test('FG package recommendations ignore stale unlocker flags and include INT8 even with FSR upscaling', () => {
   for (const [arch, generation, int8, extra] of [
-    ['ada', '2x', false, []], ['ada', '3x', false, ['mfg']], ['blackwell', '4x', false, []],
+    ['ada', '2x', false, ['mfg']], ['ada', '3x', false, ['mfg']], ['blackwell', '4x', false, []],
     ['ampere', '2x', true, ['dlss-int8']], ['turing', '2x', false, ['mfg']],
   ]) {
     const gpu = { arch, vendorId: 0x10de }
